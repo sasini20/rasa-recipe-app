@@ -1,11 +1,57 @@
 import React from 'react';
+import {TouchableOpacity, Text, StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import Feather from 'react-native-vector-icons/Feather';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
-import {colors} from '../../shared/theme';
+import {logoutUser, selectUser} from '../../features/auth/authSlice';
+import {colors, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {useAppDispatch, useAppSelector} from '../../app/hooks';
 import {HomeStackNavigator} from './HomeStackNavigator';
 import type {MainTabParamList} from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
+
+const headerStyles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  userName: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  logoutButton: {
+    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});
+
+function HeaderRight() {
+  const dispatch = useAppDispatch();
+  const user = useAppSelector(selectUser);
+
+  const handleLogout = () => {
+    dispatch(logoutUser());
+  };
+
+  const displayName = user?.firstName || user?.username || 'User';
+
+  return (
+    <View style={headerStyles.container}>
+      <Text style={headerStyles.userName}>{displayName}</Text>
+      <TouchableOpacity
+        style={headerStyles.logoutButton}
+        onPress={handleLogout}
+        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+        <Feather name="log-out" size={20} color={colors.primary} />
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 export function MainTabs() {
   return (
@@ -17,12 +63,20 @@ export function MainTabs() {
       <Tab.Screen
         name="HomeTab"
         component={HomeStackNavigator}
-        options={{title: 'Home'}}
+        options={{
+          title: 'Home',
+          headerShown: true,
+          headerRight: HeaderRight,
+        }}
       />
       <Tab.Screen
         name="FavouritesTab"
         component={FavouritesScreen}
-        options={{title: 'Favourites', headerShown: true}}
+        options={{
+          title: 'Favourites',
+          headerShown: true,
+          headerRight: HeaderRight,
+        }}
       />
     </Tab.Navigator>
   );
