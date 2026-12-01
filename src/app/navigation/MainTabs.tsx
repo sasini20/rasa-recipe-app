@@ -72,7 +72,7 @@ export function MainTabs() {
         name="HomeTab"
         component={HomeStackNavigator}
         options={{
-          title: 'Home',
+          title: 'Ceylon Spice',
           headerShown: true,
           headerRight: HeaderRight,
           tabBarIcon: HomeTabIcon,

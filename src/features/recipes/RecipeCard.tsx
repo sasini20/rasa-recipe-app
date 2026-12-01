@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Image, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Image, Platform, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {Recipe} from './types';
 import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
@@ -62,19 +62,35 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: colors.border,
     marginBottom: spacing.lg,
     minHeight: MIN_TOUCH_TARGET,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: {width: 0, height: 2},
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+      },
+      android: {
+        elevation: 2,
+      },
+    }),
   },
   image: {
     width: '100%',
     height: 180,
     backgroundColor: colors.border,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
   },
   imagePlaceholder: {
     width: '100%',
     height: 180,
     backgroundColor: colors.border,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
   },

@@ -9,7 +9,7 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
 export function HomeStackNavigator() {
   return (
     <Stack.Navigator>
-      <Stack.Screen name="HomeList" component={HomeScreen} options={{title: 'Ceylon Spice'}} />
+      <Stack.Screen name="HomeList" component={HomeScreen} options={{headerShown: false}} />
       <Stack.Screen name="Details" component={DetailsScreen} options={{title: 'Recipe'}} />
     </Stack.Navigator>
   );
