@@ -53,6 +53,14 @@ function HeaderRight() {
   );
 }
 
+function HomeTabIcon({color, size}: {color: string; size: number}) {
+  return <Feather name="home" size={size} color={color} />;
+}
+
+function FavouritesTabIcon({color, size}: {color: string; size: number}) {
+  return <Feather name="heart" size={size} color={color} />;
+}
+
 export function MainTabs() {
   return (
     <Tab.Navigator
@@ -67,6 +75,7 @@ export function MainTabs() {
           title: 'Home',
           headerShown: true,
           headerRight: HeaderRight,
+          tabBarIcon: HomeTabIcon,
         }}
       />
       <Tab.Screen
@@ -76,6 +85,7 @@ export function MainTabs() {
           title: 'Favourites',
           headerShown: true,
           headerRight: HeaderRight,
+          tabBarIcon: FavouritesTabIcon,
         }}
       />
     </Tab.Navigator>

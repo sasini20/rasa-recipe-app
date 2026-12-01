@@ -1,0 +1,110 @@
+import React from 'react';
+import {Image, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import Feather from 'react-native-vector-icons/Feather';
+import type {Recipe} from './types';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+
+interface RecipeCardProps {
+  recipe: Recipe;
+  onPress: (recipeId: number) => void;
+}
+
+export function RecipeCard({recipe, onPress}: RecipeCardProps) {
+  const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
+
+  return (
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => onPress(recipe.id)}
+      activeOpacity={0.7}>
+      <Image source={{uri: recipe.image}} style={styles.image} resizeMode="cover" />
+      <View style={styles.content}>
+        <Text style={styles.name} numberOfLines={2}>
+          {recipe.name}
+        </Text>
+        <View style={styles.badgeContainer}>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{recipe.cuisine}</Text>
+          </View>
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{recipe.mealType}</Text>
+          </View>
+        </View>
+        <View style={styles.metaRow}>
+          <View style={styles.metaItem}>
+            <Feather name="clock" size={14} color={colors.textSecondary} />
+            <Text style={styles.metaText}>{totalTime} min</Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Feather name="star" size={14} color={colors.primary} />
+            <Text style={styles.ratingText}>{recipe.rating}</Text>
+            <Text style={styles.reviewCount}>({recipe.reviewCount})</Text>
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    marginBottom: spacing.lg,
+    minHeight: MIN_TOUCH_TARGET,
+  },
+  image: {
+    width: '100%',
+    height: 180,
+    backgroundColor: colors.border,
+  },
+  content: {
+    padding: spacing.md,
+  },
+  name: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  badge: {
+    backgroundColor: `${colors.primary}15`,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  badgeText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '500',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  metaText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  ratingText: {
+    ...typography.caption,
+    color: colors.textPrimary,
+    fontWeight: '600',
+  },
+  reviewCount: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+});
