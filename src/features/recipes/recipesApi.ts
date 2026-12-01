@@ -1,6 +1,7 @@
 import {createApi, fetchBaseQuery} from '@reduxjs/toolkit/query/react';
 import {API_BASE_URL} from '../../shared/api/config';
 import type {RecipesResponse} from './types';
+import {localizeRecipe} from './localizeRecipe';
 
 export const recipesApi = createApi({
   reducerPath: 'recipesApi',
@@ -12,6 +13,10 @@ export const recipesApi = createApi({
       query: ({limit = 10, skip = 0} = {}) => ({
         url: '/recipes',
         params: {limit, skip},
+      }),
+      transformResponse: (response: RecipesResponse) => ({
+        ...response,
+        recipes: response.recipes.map(localizeRecipe),
       }),
     }),
   }),

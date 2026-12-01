@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Image, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {Recipe} from './types';
@@ -11,13 +11,25 @@ interface RecipeCardProps {
 
 export function RecipeCard({recipe, onPress}: RecipeCardProps) {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
+  const [imageError, setImageError] = useState(false);
 
   return (
     <TouchableOpacity
       style={styles.card}
       onPress={() => onPress(recipe.id)}
       activeOpacity={0.7}>
-      <Image source={{uri: recipe.image}} style={styles.image} resizeMode="cover" />
+      {imageError ? (
+        <View style={styles.imagePlaceholder}>
+          <Feather name="image" size={40} color={colors.textSecondary} />
+        </View>
+      ) : (
+        <Image
+          source={{uri: recipe.image}}
+          style={styles.image}
+          resizeMode="cover"
+          onError={() => setImageError(true)}
+        />
+      )}
       <View style={styles.content}>
         <Text style={styles.name} numberOfLines={2}>
           {recipe.name}
@@ -58,6 +70,13 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 180,
     backgroundColor: colors.border,
+  },
+  imagePlaceholder: {
+    width: '100%',
+    height: 180,
+    backgroundColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   content: {
     padding: spacing.md,
