@@ -1,7 +1,8 @@
-import React from 'react';
+import React, {useState, useCallback, useMemo} from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,13 +14,56 @@ import {useGetRecipesQuery} from './recipesApi';
 import {RecipeCard} from './RecipeCard';
 import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
 
+const PAGE_SIZE = 10;
+
 export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
-  const {data, isLoading, isError, refetch} = useGetRecipesQuery({
-    limit: 10,
-    skip: 0,
+  const [skip, setSkip] = useState(0);
+  const [allRecipes, setAllRecipes] = useState<any[]>([]);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const {data, isLoading, isError, isFetching, refetch} = useGetRecipesQuery({
+    limit: PAGE_SIZE,
+    skip,
   });
 
-  const recipes = data?.recipes || [];
+  const total = data?.total || 0;
+
+  const deduplicatedRecipes = useMemo(() => {
+    const seen = new Set<number>();
+    const result: any[] = [];
+    for (const recipe of allRecipes) {
+      if (!seen.has(recipe.id)) {
+        seen.add(recipe.id);
+        result.push(recipe);
+      }
+    }
+    return result;
+  }, [allRecipes]);
+
+  const handleLoadMore = useCallback(() => {
+    if (!isFetching && deduplicatedRecipes.length < total) {
+      setSkip(prev => prev + PAGE_SIZE);
+    }
+  }, [isFetching, deduplicatedRecipes.length, total]);
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    setSkip(0);
+    setAllRecipes([]);
+    await refetch();
+    setIsRefreshing(false);
+  }, [refetch]);
+
+  React.useEffect(() => {
+    const recipes = data?.recipes || [];
+    if (recipes.length > 0) {
+      if (skip === 0) {
+        setAllRecipes(recipes);
+      } else {
+        setAllRecipes(prev => [...prev, ...recipes]);
+      }
+    }
+  }, [data, skip]);
 
   const renderRecipeCard = ({item}: {item: any}) => (
     <RecipeCard recipe={item} onPress={recipeId => navigation.navigate('Details', {recipeId})} />
@@ -31,7 +75,26 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     </View>
   );
 
-  if (isLoading) {
+  const renderListFooter = () => {
+    if (deduplicatedRecipes.length >= total) {
+      return (
+        <View style={styles.footerContainer}>
+          <Text style={styles.footerText}>You've reached the end of the menu</Text>
+        </View>
+      );
+    }
+    if (isFetching) {
+      return (
+        <View style={styles.footerContainer}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={styles.loadingMoreText}>Loading more recipes...</Text>
+        </View>
+      );
+    }
+    return null;
+  };
+
+  if (isLoading && skip === 0) {
     return (
       <View style={styles.centerContainer}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -40,7 +103,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     );
   }
 
-  if (isError) {
+  if (isError && skip === 0) {
     return (
       <View style={styles.centerContainer}>
         <Feather name="alert-circle" size={48} color={colors.error} />
@@ -56,7 +119,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     );
   }
 
-  if (recipes.length === 0) {
+  if (deduplicatedRecipes.length === 0 && !isLoading) {
     return (
       <View style={styles.centerContainer}>
         <Feather name="inbox" size={48} color={colors.textSecondary} />
@@ -68,10 +131,21 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   return (
     <FlatList
-      data={recipes}
+      data={deduplicatedRecipes}
       renderItem={renderRecipeCard}
       keyExtractor={item => item.id.toString()}
       ListHeaderComponent={renderListHeader}
+      ListFooterComponent={renderListFooter}
+      onEndReached={handleLoadMore}
+      onEndReachedThreshold={0.4}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          colors={[colors.primary]}
+          tintColor={colors.primary}
+        />
+      }
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
     />
@@ -140,5 +214,20 @@ const styles = StyleSheet.create({
   listContent: {
     paddingBottom: spacing.lg,
     backgroundColor: colors.background,
+  },
+  footerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
+  },
+  loadingMoreText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  footerText: {
+    ...typography.caption,
+    color: colors.textSecondary,
   },
 });
