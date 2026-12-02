@@ -1,10 +1,12 @@
 import {configureStore} from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice';
+import favouritesReducer from '../features/favourites/favouritesSlice';
 import {recipesApi} from '../features/recipes/recipesApi';
 
 export const store = configureStore({
   reducer: {
     auth: authReducer,
+    favourites: favouritesReducer,
     [recipesApi.reducerPath]: recipesApi.reducer,
   },
   middleware: getDefaultMiddleware =>

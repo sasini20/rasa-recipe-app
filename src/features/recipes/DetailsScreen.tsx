@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -12,12 +12,17 @@ import Feather from 'react-native-vector-icons/Feather';
 import type {HomeStackScreenProps} from '../../app/navigation/types';
 import {useGetRecipeByIdQuery} from './recipesApi';
 import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {useAppDispatch, useAppSelector} from '../../app/hooks';
+import {toggleFavourite} from '../favourites/favouritesSlice';
 
 export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
   const {recipeId} = route.params;
   const {data: recipe, isLoading, isError, refetch} = useGetRecipeByIdQuery(recipeId);
-  const [isFavourite, setIsFavourite] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  const dispatch = useAppDispatch();
+  const favourites = useAppSelector(state => state.favourites.items);
+  const [imageError, setImageError] = React.useState(false);
+
+  const isFavourite = recipe ? favourites.some(item => item.id === recipe.id) : false;
 
   if (isLoading) {
     return (
@@ -87,13 +92,13 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
             </View>
           </View>
           <TouchableOpacity
-            style={styles.favouriteButton}
-            onPress={() => setIsFavourite(!isFavourite)}
+            style={[styles.favouriteButton, isFavourite && styles.favouriteButtonActive]}
+            onPress={() => recipe && dispatch(toggleFavourite(recipe))}
             hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
             <Feather
               name={isFavourite ? 'heart' : 'heart'}
               size={24}
-              color={isFavourite ? colors.primary : colors.textSecondary}
+              color={isFavourite ? colors.surface : colors.textSecondary}
             />
           </TouchableOpacity>
         </View>
@@ -267,6 +272,13 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  favouriteButtonActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   metricsRow: {
     flexDirection: 'row',
