@@ -1,15 +1,380 @@
-import React from 'react';
-import {Text} from 'react-native';
+import React, {useState} from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import Feather from 'react-native-vector-icons/Feather';
 import type {HomeStackScreenProps} from '../../app/navigation/types';
-import {PlaceholderScreen} from '../../shared/components/PlaceholderScreen';
-import {colors, typography} from '../../shared/theme';
+import {useGetRecipeByIdQuery} from './recipesApi';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
 
 export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
+  const {recipeId} = route.params;
+  const {data: recipe, isLoading, isError, refetch} = useGetRecipeByIdQuery(recipeId);
+  const [isFavourite, setIsFavourite] = useState(false);
+  const [imageError, setImageError] = useState(false);
+
+  if (isLoading) {
+    return (
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.loadingText}>Loading recipe...</Text>
+      </View>
+    );
+  }
+
+  if (isError) {
+    return (
+      <View style={styles.centerContainer}>
+        <Feather name="alert-circle" size={48} color={colors.error} />
+        <Text style={styles.errorTitle}>Failed to load recipe</Text>
+        <Text style={styles.errorMessage}>Please check your connection and try again.</Text>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => refetch()}
+          activeOpacity={0.7}>
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  if (!recipe) {
+    return (
+      <View style={styles.centerContainer}>
+        <Feather name="inbox" size={48} color={colors.textSecondary} />
+        <Text style={styles.emptyTitle}>Recipe not found</Text>
+      </View>
+    );
+  }
+
+  const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
+
   return (
-    <PlaceholderScreen title="Details">
-      <Text style={{...typography.body, color: colors.textSecondary}}>
-        Recipe ID: {route.params.recipeId}
-      </Text>
-    </PlaceholderScreen>
+    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+      {imageError ? (
+        <View style={styles.imagePlaceholder}>
+          <Feather name="image" size={48} color={colors.textSecondary} />
+        </View>
+      ) : (
+        <Image
+          source={{uri: recipe.image}}
+          style={styles.heroImage}
+          resizeMode="cover"
+          onError={() => setImageError(true)}
+        />
+      )}
+
+      <View style={styles.content}>
+        <View style={styles.headerRow}>
+          <View style={styles.titleContainer}>
+            <Text style={styles.title}>{recipe.name}</Text>
+            <View style={styles.badgeContainer}>
+              <View style={styles.cuisineBadge}>
+                <Text style={styles.cuisineBadgeText}>{recipe.cuisine}</Text>
+              </View>
+              <View style={styles.cuisineBadge}>
+                <Text style={styles.cuisineBadgeText}>{recipe.difficulty}</Text>
+              </View>
+              <View style={styles.cuisineBadge}>
+                <Text style={styles.cuisineBadgeText}>{recipe.mealType}</Text>
+              </View>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={styles.favouriteButton}
+            onPress={() => setIsFavourite(!isFavourite)}
+            hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+            <Feather
+              name={isFavourite ? 'heart' : 'heart'}
+              size={24}
+              color={isFavourite ? colors.primary : colors.textSecondary}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.metricsRow}>
+          <View style={styles.metricCard}>
+            <View style={styles.metricIconContainer}>
+              <Feather name="clock" size={16} color={colors.primary} />
+            </View>
+            <Text style={styles.metricValue} numberOfLines={1}>{totalTime}m</Text>
+            <Text style={styles.metricLabel} numberOfLines={1}>Time</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <View style={styles.metricIconContainer}>
+              <Feather name="users" size={16} color={colors.primary} />
+            </View>
+            <Text style={styles.metricValue} numberOfLines={1}>{recipe.servings}</Text>
+            <Text style={styles.metricLabel} numberOfLines={1}>Servings</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <View style={styles.metricIconContainer}>
+              <Feather name="zap" size={16} color={colors.primary} />
+            </View>
+            <Text style={styles.metricValue} numberOfLines={1}>{recipe.caloriesPerServing}</Text>
+            <Text style={styles.metricLabel} numberOfLines={1}>Calories</Text>
+          </View>
+          <View style={styles.metricCard}>
+            <View style={styles.metricIconContainer}>
+              <Feather name="star" size={16} color={colors.primary} />
+            </View>
+            <Text style={styles.metricValue} numberOfLines={1}>{recipe.rating.toFixed(1)}</Text>
+            <Text style={styles.metricLabel} numberOfLines={1}>Rating</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Ingredients</Text>
+          <View style={styles.ingredientsCard}>
+            {recipe.ingredients.map((ingredient, index) => (
+              <React.Fragment key={index}>
+                <View style={styles.ingredientItem}>
+                  <View style={styles.bulletPoint} />
+                  <Text style={styles.ingredientText}>{ingredient}</Text>
+                </View>
+                {index < recipe.ingredients.length - 1 && <View style={styles.divider} />}
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Instructions</Text>
+          <View style={styles.instructionsCard}>
+            {recipe.instructions.map((instruction, index) => (
+              <React.Fragment key={index}>
+                <View style={styles.instructionItem}>
+                  <View style={styles.stepNumber}>
+                    <Text style={styles.stepNumberText}>{index + 1}</Text>
+                  </View>
+                  <Text style={styles.instructionText}>{instruction}</Text>
+                </View>
+                {index < recipe.instructions.length - 1 && <View style={styles.divider} />}
+              </React.Fragment>
+            ))}
+          </View>
+        </View>
+      </View>
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  scrollContent: {
+    paddingBottom: spacing.xl,
+  },
+  centerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+    backgroundColor: colors.background,
+  },
+  loadingText: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginTop: spacing.md,
+  },
+  errorTitle: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+  },
+  errorMessage: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
+  retryButton: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  retryButtonText: {
+    ...typography.body,
+    color: colors.surface,
+    fontWeight: '600',
+  },
+  emptyTitle: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    marginTop: spacing.lg,
+  },
+  heroImage: {
+    width: '100%',
+    height: 230,
+    backgroundColor: colors.border,
+  },
+  imagePlaceholder: {
+    width: '100%',
+    height: 230,
+    backgroundColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  content: {
+    padding: spacing.lg,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: spacing.lg,
+  },
+  titleContainer: {
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  title: {
+    ...typography.title,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  cuisineBadge: {
+    backgroundColor: `${colors.primary}15`,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  cuisineBadgeText: {
+    ...typography.caption,
+    color: colors.primary,
+    fontWeight: '500',
+  },
+  favouriteButton: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xl,
+    gap: spacing.sm,
+  },
+  metricCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    minHeight: 88,
+    justifyContent: 'center',
+  },
+  metricIconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: `${colors.primary}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  metricValue: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    fontWeight: '700',
+    marginBottom: spacing.xs,
+    fontSize: 16,
+  },
+  metricLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    fontSize: 11,
+  },
+  section: {
+    marginBottom: spacing.xl,
+  },
+  sectionTitle: {
+    ...typography.heading,
+    color: colors.textPrimary,
+    marginBottom: spacing.md,
+  },
+  ingredientsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  ingredientItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: spacing.sm,
+  },
+  bulletPoint: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.primary,
+    marginTop: 5,
+    marginRight: spacing.sm,
+  },
+  ingredientText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+  },
+  instructionsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+  },
+  instructionItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: spacing.sm,
+  },
+  stepNumber: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.sm,
+    marginTop: 2,
+  },
+  stepNumberText: {
+    ...typography.caption,
+    color: colors.surface,
+    fontWeight: '600',
+  },
+  instructionText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+    lineHeight: 22,
+  },
+});

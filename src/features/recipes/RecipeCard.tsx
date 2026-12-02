@@ -23,12 +23,18 @@ export function RecipeCard({recipe, onPress}: RecipeCardProps) {
           <Feather name="image" size={40} color={colors.textSecondary} />
         </View>
       ) : (
-        <Image
-          source={{uri: recipe.image}}
-          style={styles.image}
-          resizeMode="cover"
-          onError={() => setImageError(true)}
-        />
+        <View>
+          <Image
+            source={{uri: recipe.image}}
+            style={styles.image}
+            resizeMode="cover"
+            onError={() => setImageError(true)}
+          />
+          <View style={styles.ratingPill}>
+            <Feather name="star" size={12} color={colors.surface} />
+            <Text style={styles.ratingPillText}>{recipe.rating}</Text>
+          </View>
+        </View>
       )}
       <View style={styles.content}>
         <Text style={styles.name} numberOfLines={2}>
@@ -39,7 +45,7 @@ export function RecipeCard({recipe, onPress}: RecipeCardProps) {
             <Text style={styles.badgeText}>{recipe.cuisine}</Text>
           </View>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{recipe.mealType}</Text>
+            <Text style={styles.badgeText}>{recipe.difficulty}</Text>
           </View>
         </View>
         <View style={styles.metaRow}>
@@ -48,9 +54,8 @@ export function RecipeCard({recipe, onPress}: RecipeCardProps) {
             <Text style={styles.metaText}>{totalTime} min</Text>
           </View>
           <View style={styles.metaItem}>
-            <Feather name="star" size={14} color={colors.primary} />
-            <Text style={styles.ratingText}>{recipe.rating}</Text>
-            <Text style={styles.reviewCount}>({recipe.reviewCount})</Text>
+            <Feather name="activity" size={14} color={colors.textSecondary} />
+            <Text style={styles.metaText}>{recipe.caloriesPerServing} cal</Text>
           </View>
         </View>
       </View>
@@ -93,6 +98,23 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.lg,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  ratingPill: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  ratingPillText: {
+    ...typography.caption,
+    color: colors.surface,
+    fontWeight: '600',
   },
   content: {
     padding: spacing.md,

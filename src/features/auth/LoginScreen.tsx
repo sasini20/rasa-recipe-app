@@ -54,11 +54,19 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
+          <View style={styles.brandHeader}>
+            <View style={styles.brandIconContainer}>
+              <Feather name="award" size={32} color={colors.primary} />
+            </View>
+            <Text style={styles.brandTitle}>Ceylon Spice</Text>
+            <Text style={styles.brandTagline}>Discover authentic Sri Lankan & global recipes</Text>
+          </View>
           <Text style={styles.title}>Welcome Back</Text>
           <Text style={styles.subtitle}>Sign in to continue</Text>
         </View>
 
-        <View style={styles.form}>
+        <View style={styles.formCard}>
+          <View style={styles.form}>
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Username</Text>
             <Controller
@@ -149,6 +157,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
             <Text style={styles.helperNoteText}>Password: emilyspass</Text>
           </View>
         </View>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -167,6 +176,30 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: spacing.xl,
   },
+  brandHeader: {
+    alignItems: 'center',
+    marginBottom: spacing.xl,
+  },
+  brandIconContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: `${colors.primary}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  brandTitle: {
+    ...typography.title,
+    color: colors.primary,
+    fontWeight: '700',
+    marginBottom: spacing.xs,
+  },
+  brandTagline: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
   title: {
     ...typography.title,
     color: colors.textPrimary,
@@ -175,6 +208,24 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.body,
     color: colors.textSecondary,
+  },
+  formCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: {width: 0, height: 2},
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 3,
+      },
+    }),
   },
   form: {
     gap: spacing.lg,

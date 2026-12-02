@@ -1,6 +1,7 @@
 import React from 'react';
 import {TouchableOpacity, Text, StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {getFocusedRouteNameFromRoute} from '@react-navigation/native';
 import Feather from 'react-native-vector-icons/Feather';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
 import {logoutUser, selectUser} from '../../features/auth/authSlice';
@@ -64,18 +65,25 @@ function FavouritesTabIcon({color, size}: {color: string; size: number}) {
 export function MainTabs() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+      screenOptions={({route}) => {
+        const routeName = getFocusedRouteNameFromRoute(route) as string;
+        return {
+          headerShown: routeName !== 'Details',
+          tabBarActiveTintColor: colors.primary,
+        };
       }}>
       <Tab.Screen
         name="HomeTab"
         component={HomeStackNavigator}
-        options={{
-          title: 'Ceylon Spice',
-          headerShown: true,
-          headerRight: HeaderRight,
-          tabBarIcon: HomeTabIcon,
+        options={({route}) => {
+          const routeName = getFocusedRouteNameFromRoute(route) as string;
+          return {
+            title: 'Ceylon Spice',
+            headerShown: routeName !== 'Details',
+            headerRight: HeaderRight,
+            tabBarLabel: 'Home',
+            tabBarIcon: HomeTabIcon,
+          };
         }}
       />
       <Tab.Screen

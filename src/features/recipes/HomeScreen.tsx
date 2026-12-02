@@ -25,6 +25,12 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     <RecipeCard recipe={item} onPress={recipeId => navigation.navigate('Details', {recipeId})} />
   );
 
+  const renderListHeader = () => (
+    <View style={styles.listHeader}>
+      <Text style={styles.greeting}>Curated Sri Lankan & World Flavours</Text>
+    </View>
+  );
+
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -65,6 +71,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
       data={recipes}
       renderItem={renderRecipeCard}
       keyExtractor={item => item.id.toString()}
+      ListHeaderComponent={renderListHeader}
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
     />
@@ -121,8 +128,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
+  listHeader: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+  },
+  greeting: {
+    ...typography.heading,
+    color: colors.textPrimary,
+  },
   listContent: {
-    padding: spacing.lg,
+    paddingBottom: spacing.lg,
     backgroundColor: colors.background,
   },
 });

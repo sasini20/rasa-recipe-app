@@ -1,6 +1,6 @@
 import {createApi, fetchBaseQuery} from '@reduxjs/toolkit/query/react';
 import {API_BASE_URL} from '../../shared/api/config';
-import type {RecipesResponse} from './types';
+import type {RecipesResponse, Recipe} from './types';
 import {localizeRecipe} from './localizeRecipe';
 
 export const recipesApi = createApi({
@@ -19,7 +19,11 @@ export const recipesApi = createApi({
         recipes: response.recipes.map(localizeRecipe),
       }),
     }),
+    getRecipeById: builder.query<Recipe, number>({
+      query: id => `/recipes/${id}`,
+      transformResponse: (response: Recipe) => localizeRecipe(response),
+    }),
   }),
 });
 
-export const {useGetRecipesQuery} = recipesApi;
+export const {useGetRecipesQuery, useGetRecipeByIdQuery} = recipesApi;
