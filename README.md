@@ -1,97 +1,164 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Ceylon Spice
 
-# Getting Started
+A React Native TypeScript mobile recipe discovery app featuring curated Sri Lankan, Indian, and Italian dishes alongside DummyJSON international recipes.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Project Overview
 
-## Step 1: Start Metro
+Ceylon Spice is a beautifully crafted recipe app that combines authentic Sri Lankan cuisine with global flavors. Built with React Native 0.88, TypeScript, and Redux Toolkit, it offers a seamless user experience with offline capabilities and polished UI.
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Core Features Implemented
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+### Authentication & Persistent Session
+- **Login/Register screens** with Zod validation for form inputs
+- **DummyJSON `/auth/login` integration** for user authentication
+- **Demo credentials**: `emilys` / `emilyspass`
+- **Secure token persistence** via `react-native-keychain`
+- Branded header with Ceylon Spice identity on auth screens
 
-```sh
-# Using npm
-npm start
+### Recipe Feed with Infinite Scroll
+- **RTK Query paginated fetching** with `limit=10` and `skip` parameters
+- **Curated localization** for recipe IDs 1–10 (Sri Lankan, Indian, Italian dishes)
+- **ID deduplication** to prevent duplicate recipe cards during fast scrolling
+- **RefreshControl pull-to-refresh** for manual feed updates
+- **End-of-list state** with "You've reached the end of the menu" message
+- Loading indicator with "Loading more recipes..." text during pagination
 
-# OR using Yarn
-yarn start
+### Recipe Details Screen
+- **Typed route parameter navigation** (`recipeId`) using React Navigation
+- **Single-recipe RTK Query fetch** via `getRecipeById` endpoint
+- **Nutritional/time metric cards** (Total Time, Servings, Calories, Rating)
+- **Ingredients list** with bullet indicators in elevated surface card
+- **Step-by-step instructions** with circular numbered badges
+- **Favourite heart button** with visual highlighting when saved
+
+### Favourites & Offline Persistence
+- **Redux Toolkit `favouritesSlice`** for state management
+- **`react-native-mmkv` storage** for offline persistence across app restarts
+- **Dedicated Favourites screen** with FlatList of saved recipes
+- **Remove button** for each favourited recipe
+- **Empty state** with helpful message when no favourites saved
+
+## Architecture & Folder Structure
+
+```
+src/
+├── app/
+│   ├── hooks.ts              # Typed Redux hooks (useAppDispatch, useAppSelector)
+│   ├── navigation/
+│   │   ├── MainTabs.tsx       # Bottom tab navigator (Home, Favourites)
+│   │   ├── HomeStackNavigator.tsx  # Stack for Home and Details
+│   │   └── types.ts          # Navigation type definitions
+│   └── store.ts              # Redux store configuration
+├── features/
+│   ├── auth/
+│   │   ├── authSlice.ts      # Redux auth state (user, token, isAuthenticated)
+│   │   ├── LoginScreen.tsx   # Login form with Zod validation
+│   │   └── RegisterScreen.tsx  # Registration form with Zod validation
+│   ├── favourites/
+│   │   ├── favouritesSlice.ts    # Redux favourites state with MMKV sync
+│   │   ├── favouritesStorage.ts  # MMKV storage helpers
+│   │   └── FavouritesScreen.tsx  # Favourites list with remove action
+│   └── recipes/
+│       ├── recipesApi.ts      # RTK Query API (getRecipes, getRecipeById)
+│       ├── types.ts          # Recipe and RecipesResponse interfaces
+│       ├── localizeRecipe.ts # Curated recipe data for IDs 1-10
+│       ├── HomeScreen.tsx    # Infinite scroll recipe feed
+│       ├── DetailsScreen.tsx # Single recipe details
+│       └── RecipeCard.tsx    # Reusable recipe card component
+└── shared/
+    ├── api/
+    │   └── config.ts         # API base URL configuration
+    ├── components/
+    │   └── PlaceholderScreen.tsx  # Generic placeholder component
+    └── theme/
+        ├── colors.ts         # Color palette (primary, surface, text, etc.)
+        ├── spacing.ts        # Spacing values and touch target constants
+        ├── typography.ts     # Font styles (title, heading, body, caption)
+        └── index.ts          # Theme exports
 ```
 
-## Step 2: Build and run your app
+## Tech Stack
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+- **React Native**: 0.88.1
+- **TypeScript**: 6.0.3
+- **Redux Toolkit**: 2.16.0
+- **React Navigation**: 7.x (Bottom Tabs, Native Stack)
+- **RTK Query**: Built-in with Redux Toolkit
+- **React Hook Form**: 7.92.0 with Zod resolvers
+- **react-native-keychain**: 11.0.0 (secure token storage)
+- **react-native-mmkv**: 4.3.2 (offline persistence)
+- **react-native-vector-icons**: 10.3.0 (Feather icons)
+- **Zod**: 4.6.7 (schema validation)
 
-### Android
+## Setup & Run Instructions
 
+### Prerequisites
+
+- Node.js >= 22.11.0
+- Android Studio (for Android) or Xcode (for iOS)
+- React Native development environment set up
+
+### Installation
+
+1. Install dependencies:
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+npm install
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
+2. Start Metro bundler with cache reset:
 ```sh
-bundle install
+npx react-native start --reset-cache
 ```
 
-Then, and every time you update your native dependencies, run:
-
+3. In a new terminal, run on Android:
 ```sh
-bundle exec pod install
+npx react-native run-android
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
+Or on iOS (after installing pods):
 ```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
+cd ios && pod install && cd ..
+npx react-native run-ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+### Code Quality Checks
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+Run linting:
+```sh
+npm run lint
+```
 
-## Step 3: Modify your app
+Run TypeScript type checking:
+```sh
+npx tsc --noEmit
+```
 
-Now that you have successfully run the app, let's make changes!
+## Screenshots
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+| Screen | Description |
+|--------|-------------|
+| ![Login](docs/screenshots/login.png) | Login screen with branded header and form validation |
+| ![Home](docs/screenshots/home.png) | Recipe feed with infinite scroll and pull-to-refresh |
+| ![Details](docs/screenshots/details.png) | Recipe details with metrics, ingredients, and instructions |
+| ![Favourites](docs/screenshots/favourites.png) | Saved favourites list with remove action |
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## API Integration
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+The app uses the DummyJSON API for both authentication and recipe data:
 
-## Congratulations! :tada:
+- **Auth**: `https://dummyjson.com/auth/login`
+- **Recipes**: `https://dummyjson.com/recipes?limit={limit}&skip={skip}`
+- **Recipe by ID**: `https://dummyjson.com/recipes/{id}`
 
-You've successfully run and modified your React Native App. :partying_face:
+## Theme System
 
-### Now what?
+The app uses a centralized theme system with consistent tokens:
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+- **Colors**: Primary accent, surface backgrounds, text hierarchy, borders
+- **Spacing**: xs, sm, md, lg, xl with MIN_TOUCH_TARGET (48dp)
+- **Typography**: title, heading, body, caption styles
+- **Radius**: sm, md, lg for consistent corner rounding
 
-# Troubleshooting
+## License
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Private project.
