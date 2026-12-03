@@ -16,12 +16,14 @@ import {zodResolver} from '@hookform/resolvers/zod';
 import type {AuthStackScreenProps} from '../../app/navigation/types';
 import {registerUser, clearError} from './authSlice';
 import {registerSchema, type RegisterFormData} from './schema';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {toggleTheme} from '../../features/theme/themeSlice';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 
 export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
   const dispatch = useAppDispatch();
   const {isSubmitting, error} = useAppSelector(state => state.auth);
+  const {mode, colors: themeColors} = useTheme();
 
   const {
     control,
@@ -48,6 +50,10 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
 
   const [showPassword, setShowPassword] = React.useState(false);
 
+  const handleToggleTheme = () => {
+    dispatch(toggleTheme());
+  };
+
   useEffect(() => {
     return () => {
       dispatch(clearError());
@@ -56,36 +62,42 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, {backgroundColor: themeColors.background}]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
           <View style={styles.brandHeader}>
-            <View style={styles.brandIconContainer}>
-              <Feather name="award" size={32} color={colors.primary} />
+            <View style={[styles.brandIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
+              <Feather name="award" size={32} color={themeColors.primary} />
             </View>
-            <Text style={styles.brandTitle}>Ceylon Spice</Text>
-            <Text style={styles.brandTagline}>Discover authentic Sri Lankan & global recipes</Text>
+            <Text style={[styles.brandTitle, {color: themeColors.primary}]}>Ceylon Spice</Text>
+            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>Discover authentic Sri Lankan & global recipes</Text>
+            <TouchableOpacity
+              style={styles.themeToggle}
+              onPress={handleToggleTheme}
+              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+              <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.textSecondary} />
+            </TouchableOpacity>
           </View>
-          <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Sign up to get started</Text>
+          <Text style={[styles.title, {color: themeColors.textPrimary}]}>Create Account</Text>
+          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>Sign up to get started</Text>
         </View>
 
-        <View style={styles.formCard}>
+        <View style={[styles.formCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
           <View style={styles.form}>
           <View style={styles.row}>
             <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={styles.label}>First Name</Text>
+              <Text style={[styles.label, {color: themeColors.textSecondary}]}>First Name</Text>
               <Controller
                 control={control}
                 name="firstName"
                 render={({field: {onChange, onBlur, value}}) => (
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
                     placeholder="First name"
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={themeColors.textSecondary}
                     autoCapitalize="words"
                     value={value}
                     onChangeText={text => {
@@ -97,20 +109,20 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                 )}
               />
               {errors.firstName && (
-                <Text style={styles.errorText}>{errors.firstName.message}</Text>
+                <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.firstName.message}</Text>
               )}
             </View>
 
             <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Last Name</Text>
+              <Text style={[styles.label, {color: themeColors.textSecondary}]}>Last Name</Text>
               <Controller
                 control={control}
                 name="lastName"
                 render={({field: {onChange, onBlur, value}}) => (
                   <TextInput
-                    style={styles.input}
+                    style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
                     placeholder="Last name"
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={themeColors.textSecondary}
                     autoCapitalize="words"
                     value={value}
                     onChangeText={text => {
@@ -122,21 +134,21 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                 )}
               />
               {errors.lastName && (
-                <Text style={styles.errorText}>{errors.lastName.message}</Text>
+                <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.lastName.message}</Text>
               )}
             </View>
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Username</Text>
+            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Username</Text>
             <Controller
               control={control}
               name="username"
               render={({field: {onChange, onBlur, value}}) => (
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
                   placeholder="Choose a username"
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={themeColors.textSecondary}
                   autoCapitalize="none"
                   value={value}
                   onChangeText={text => {
@@ -148,20 +160,20 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               )}
             />
             {errors.username && (
-              <Text style={styles.errorText}>{errors.username.message}</Text>
+              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.username.message}</Text>
             )}
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Email</Text>
             <Controller
               control={control}
               name="email"
               render={({field: {onChange, onBlur, value}}) => (
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
                   placeholder="Enter your email"
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={themeColors.textSecondary}
                   autoCapitalize="none"
                   keyboardType="email-address"
                   value={value}
@@ -174,21 +186,21 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               )}
             />
             {errors.email && (
-              <Text style={styles.errorText}>{errors.email.message}</Text>
+              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.email.message}</Text>
             )}
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Password</Text>
             <Controller
               control={control}
               name="password"
               render={({field: {onChange, onBlur, value}}) => (
-                <View style={styles.passwordContainer}>
+                <View style={[styles.passwordContainer, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
                   <TextInput
-                    style={styles.passwordInput}
+                    style={[styles.passwordInput, {color: themeColors.textPrimary}]}
                     placeholder="Create a password"
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={themeColors.textSecondary}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
                     value={value}
@@ -205,21 +217,21 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                     <Feather
                       name={showPassword ? 'eye-off' : 'eye'}
                       size={20}
-                      color={colors.textSecondary}
+                      color={themeColors.textSecondary}
                     />
                   </TouchableOpacity>
                 </View>
               )}
             />
             {errors.password && (
-              <Text style={styles.errorText}>{errors.password.message}</Text>
+              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.password.message}</Text>
             )}
           </View>
 
-          {error && <Text style={styles.apiErrorText}>{error}</Text>}
+          {error && <Text style={[styles.apiErrorText, {color: themeColors.error, backgroundColor: `${themeColors.error}10`}]}>{error}</Text>}
 
           <TouchableOpacity
-            style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+            style={[styles.submitButton, {backgroundColor: themeColors.primary}, isSubmitting && styles.submitButtonDisabled]}
             onPress={() => handleSubmit(onSubmit)()}
             disabled={isSubmitting}>
             {isSubmitting ? (
@@ -232,8 +244,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
           <TouchableOpacity
             style={styles.loginLink}
             onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.loginText}>
-              Already have an account? <Text style={styles.loginLinkText}>Sign In</Text>
+            <Text style={[styles.loginText, {color: themeColors.textSecondary}]}>
+              Already have an account? <Text style={[styles.loginLinkText, {color: themeColors.primary}]}>Sign In</Text>
             </Text>
           </TouchableOpacity>
         </View>
@@ -279,6 +291,15 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  themeToggle: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
     ...typography.title,

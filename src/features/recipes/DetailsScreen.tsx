@@ -11,7 +11,7 @@ import {
 import Feather from 'react-native-vector-icons/Feather';
 import type {HomeStackScreenProps} from '../../app/navigation/types';
 import {useGetRecipeByIdQuery} from './recipesApi';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 import {toggleFavourite} from '../favourites/favouritesSlice';
 
@@ -21,26 +21,27 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
   const dispatch = useAppDispatch();
   const favourites = useAppSelector(state => state.favourites.items);
   const [imageError, setImageError] = React.useState(false);
+  const {colors: themeColors} = useTheme();
 
   const isFavourite = recipe ? favourites.some(item => item.id === recipe.id) : false;
 
   if (isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading recipe...</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <ActivityIndicator size="large" color={themeColors.primary} />
+        <Text style={[styles.loadingText, {color: themeColors.textSecondary}]}>Loading recipe...</Text>
       </View>
     );
   }
 
   if (isError) {
     return (
-      <View style={styles.centerContainer}>
-        <Feather name="alert-circle" size={48} color={colors.error} />
-        <Text style={styles.errorTitle}>Failed to load recipe</Text>
-        <Text style={styles.errorMessage}>Please check your connection and try again.</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <Feather name="alert-circle" size={48} color={themeColors.error} />
+        <Text style={[styles.errorTitle, {color: themeColors.textPrimary}]}>Failed to load recipe</Text>
+        <Text style={[styles.errorMessage, {color: themeColors.textSecondary}]}>Please check your connection and try again.</Text>
         <TouchableOpacity
-          style={styles.retryButton}
+          style={[styles.retryButton, {backgroundColor: themeColors.primary}]}
           onPress={() => refetch()}
           activeOpacity={0.7}>
           <Text style={styles.retryButtonText}>Retry</Text>
@@ -51,9 +52,9 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
 
   if (!recipe) {
     return (
-      <View style={styles.centerContainer}>
-        <Feather name="inbox" size={48} color={colors.textSecondary} />
-        <Text style={styles.emptyTitle}>Recipe not found</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <Feather name="inbox" size={48} color={themeColors.textSecondary} />
+        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>Recipe not found</Text>
       </View>
     );
   }
@@ -61,10 +62,10 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
+    <ScrollView style={[styles.container, {backgroundColor: themeColors.background}]} contentContainerStyle={styles.scrollContent}>
       {imageError ? (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="image" size={48} color={colors.textSecondary} />
+        <View style={[styles.imagePlaceholder, {backgroundColor: themeColors.border}]}>
+          <Feather name="image" size={48} color={themeColors.textSecondary} />
         </View>
       ) : (
         <Image
@@ -78,89 +79,89 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
       <View style={styles.content}>
         <View style={styles.headerRow}>
           <View style={styles.titleContainer}>
-            <Text style={styles.title}>{recipe.name}</Text>
+            <Text style={[styles.title, {color: themeColors.textPrimary}]}>{recipe.name}</Text>
             <View style={styles.badgeContainer}>
-              <View style={styles.cuisineBadge}>
-                <Text style={styles.cuisineBadgeText}>{recipe.cuisine}</Text>
+              <View style={[styles.cuisineBadge, {backgroundColor: `${themeColors.primary}15`}]}>
+                <Text style={[styles.cuisineBadgeText, {color: themeColors.primary}]}>{recipe.cuisine}</Text>
               </View>
-              <View style={styles.cuisineBadge}>
-                <Text style={styles.cuisineBadgeText}>{recipe.difficulty}</Text>
+              <View style={[styles.cuisineBadge, {backgroundColor: `${themeColors.primary}15`}]}>
+                <Text style={[styles.cuisineBadgeText, {color: themeColors.primary}]}>{recipe.difficulty}</Text>
               </View>
-              <View style={styles.cuisineBadge}>
-                <Text style={styles.cuisineBadgeText}>{recipe.mealType}</Text>
+              <View style={[styles.cuisineBadge, {backgroundColor: `${themeColors.primary}15`}]}>
+                <Text style={[styles.cuisineBadgeText, {color: themeColors.primary}]}>{recipe.mealType}</Text>
               </View>
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.favouriteButton, isFavourite && styles.favouriteButtonActive]}
+            style={[styles.favouriteButton, {borderColor: themeColors.border}, isFavourite && styles.favouriteButtonActive]}
             onPress={() => recipe && dispatch(toggleFavourite(recipe))}
             hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
             <Feather
               name={isFavourite ? 'heart' : 'heart'}
               size={24}
-              color={isFavourite ? colors.surface : colors.textSecondary}
+              color={isFavourite ? themeColors.surface : themeColors.textSecondary}
             />
           </TouchableOpacity>
         </View>
 
         <View style={styles.metricsRow}>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIconContainer}>
-              <Feather name="clock" size={16} color={colors.primary} />
+          <View style={[styles.metricCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
+            <View style={[styles.metricIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
+              <Feather name="clock" size={16} color={themeColors.primary} />
             </View>
-            <Text style={styles.metricValue} numberOfLines={1}>{totalTime}m</Text>
-            <Text style={styles.metricLabel} numberOfLines={1}>Time</Text>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>{totalTime}m</Text>
+            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>Time</Text>
           </View>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIconContainer}>
-              <Feather name="users" size={16} color={colors.primary} />
+          <View style={[styles.metricCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
+            <View style={[styles.metricIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
+              <Feather name="users" size={16} color={themeColors.primary} />
             </View>
-            <Text style={styles.metricValue} numberOfLines={1}>{recipe.servings}</Text>
-            <Text style={styles.metricLabel} numberOfLines={1}>Servings</Text>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>{recipe.servings}</Text>
+            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>Servings</Text>
           </View>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIconContainer}>
-              <Feather name="zap" size={16} color={colors.primary} />
+          <View style={[styles.metricCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
+            <View style={[styles.metricIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
+              <Feather name="zap" size={16} color={themeColors.primary} />
             </View>
-            <Text style={styles.metricValue} numberOfLines={1}>{recipe.caloriesPerServing}</Text>
-            <Text style={styles.metricLabel} numberOfLines={1}>Calories</Text>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>{recipe.caloriesPerServing}</Text>
+            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>Calories</Text>
           </View>
-          <View style={styles.metricCard}>
-            <View style={styles.metricIconContainer}>
-              <Feather name="star" size={16} color={colors.primary} />
+          <View style={[styles.metricCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
+            <View style={[styles.metricIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
+              <Feather name="star" size={16} color={themeColors.primary} />
             </View>
-            <Text style={styles.metricValue} numberOfLines={1}>{recipe.rating.toFixed(1)}</Text>
-            <Text style={styles.metricLabel} numberOfLines={1}>Rating</Text>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>{recipe.rating.toFixed(1)}</Text>
+            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>Rating</Text>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Ingredients</Text>
-          <View style={styles.ingredientsCard}>
+          <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>Ingredients</Text>
+          <View style={[styles.ingredientsCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
             {recipe.ingredients.map((ingredient, index) => (
               <React.Fragment key={index}>
                 <View style={styles.ingredientItem}>
-                  <View style={styles.bulletPoint} />
-                  <Text style={styles.ingredientText}>{ingredient}</Text>
+                  <View style={[styles.bulletPoint, {backgroundColor: themeColors.primary}]} />
+                  <Text style={[styles.ingredientText, {color: themeColors.textPrimary}]}>{ingredient}</Text>
                 </View>
-                {index < recipe.ingredients.length - 1 && <View style={styles.divider} />}
+                {index < recipe.ingredients.length - 1 && <View style={[styles.divider, {backgroundColor: themeColors.border}]} />}
               </React.Fragment>
             ))}
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Instructions</Text>
-          <View style={styles.instructionsCard}>
+          <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>Instructions</Text>
+          <View style={[styles.instructionsCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
             {recipe.instructions.map((instruction, index) => (
               <React.Fragment key={index}>
                 <View style={styles.instructionItem}>
-                  <View style={styles.stepNumber}>
+                  <View style={[styles.stepNumber, {backgroundColor: themeColors.primary}]}>
                     <Text style={styles.stepNumberText}>{index + 1}</Text>
                   </View>
-                  <Text style={styles.instructionText}>{instruction}</Text>
+                  <Text style={[styles.instructionText, {color: themeColors.textPrimary}]}>{instruction}</Text>
                 </View>
-                {index < recipe.instructions.length - 1 && <View style={styles.divider} />}
+                {index < recipe.instructions.length - 1 && <View style={[styles.divider, {backgroundColor: themeColors.border}]} />}
               </React.Fragment>
             ))}
           </View>

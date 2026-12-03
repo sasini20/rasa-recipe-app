@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Image, Platform, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {Recipe} from './types';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 
 interface RecipeCardProps {
   recipe: Recipe;
@@ -12,15 +12,16 @@ interface RecipeCardProps {
 export function RecipeCard({recipe, onPress}: RecipeCardProps) {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
   const [imageError, setImageError] = useState(false);
+  const {colors: themeColors} = useTheme();
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}
       onPress={() => onPress(recipe.id)}
       activeOpacity={0.7}>
       {imageError ? (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="image" size={40} color={colors.textSecondary} />
+        <View style={[styles.imagePlaceholder, {backgroundColor: themeColors.border}]}>
+          <Feather name="image" size={40} color={themeColors.textSecondary} />
         </View>
       ) : (
         <View>
@@ -30,32 +31,32 @@ export function RecipeCard({recipe, onPress}: RecipeCardProps) {
             resizeMode="cover"
             onError={() => setImageError(true)}
           />
-          <View style={styles.ratingPill}>
-            <Feather name="star" size={12} color={colors.surface} />
+          <View style={[styles.ratingPill, {backgroundColor: themeColors.primary}]}>
+            <Feather name="star" size={12} color={themeColors.surface} />
             <Text style={styles.ratingPillText}>{recipe.rating}</Text>
           </View>
         </View>
       )}
       <View style={styles.content}>
-        <Text style={styles.name} numberOfLines={2}>
+        <Text style={[styles.name, {color: themeColors.textPrimary}]} numberOfLines={2}>
           {recipe.name}
         </Text>
         <View style={styles.badgeContainer}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{recipe.cuisine}</Text>
+          <View style={[styles.badge, {backgroundColor: `${themeColors.primary}15`}]}>
+            <Text style={[styles.badgeText, {color: themeColors.primary}]}>{recipe.cuisine}</Text>
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{recipe.difficulty}</Text>
+          <View style={[styles.badge, {backgroundColor: `${themeColors.primary}15`}]}>
+            <Text style={[styles.badgeText, {color: themeColors.primary}]}>{recipe.difficulty}</Text>
           </View>
         </View>
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Feather name="clock" size={14} color={colors.textSecondary} />
-            <Text style={styles.metaText}>{totalTime} min</Text>
+            <Feather name="clock" size={14} color={themeColors.textSecondary} />
+            <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>{totalTime} min</Text>
           </View>
           <View style={styles.metaItem}>
-            <Feather name="activity" size={14} color={colors.textSecondary} />
-            <Text style={styles.metaText}>{recipe.caloriesPerServing} cal</Text>
+            <Feather name="activity" size={14} color={themeColors.textSecondary} />
+            <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>{recipe.caloriesPerServing} cal</Text>
           </View>
         </View>
       </View>

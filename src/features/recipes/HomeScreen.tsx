@@ -12,7 +12,7 @@ import Feather from 'react-native-vector-icons/Feather';
 import type {HomeStackScreenProps} from '../../app/navigation/types';
 import {useGetRecipesQuery} from './recipesApi';
 import {RecipeCard} from './RecipeCard';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 
 const PAGE_SIZE = 10;
 
@@ -20,6 +20,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   const [skip, setSkip] = useState(0);
   const [allRecipes, setAllRecipes] = useState<any[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const {colors: themeColors} = useTheme();
 
   const {data, isLoading, isError, isFetching, refetch} = useGetRecipesQuery({
     limit: PAGE_SIZE,
@@ -71,7 +72,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   const renderListHeader = () => (
     <View style={styles.listHeader}>
-      <Text style={styles.greeting}>Curated Sri Lankan & World Flavours</Text>
+      <Text style={[styles.greeting, {color: themeColors.textPrimary}]}>Curated Sri Lankan & World Flavours</Text>
     </View>
   );
 
@@ -79,15 +80,15 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     if (deduplicatedRecipes.length >= total) {
       return (
         <View style={styles.footerContainer}>
-          <Text style={styles.footerText}>You've reached the end of the menu</Text>
+          <Text style={[styles.footerText, {color: themeColors.textSecondary}]}>You've reached the end of the menu</Text>
         </View>
       );
     }
     if (isFetching) {
       return (
         <View style={styles.footerContainer}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.loadingMoreText}>Loading more recipes...</Text>
+          <ActivityIndicator size="small" color={themeColors.primary} />
+          <Text style={[styles.loadingMoreText, {color: themeColors.textSecondary}]}>Loading more recipes...</Text>
         </View>
       );
     }
@@ -96,21 +97,21 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   if (isLoading && skip === 0) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading recipes...</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <ActivityIndicator size="large" color={themeColors.primary} />
+        <Text style={[styles.loadingText, {color: themeColors.textSecondary}]}>Loading recipes...</Text>
       </View>
     );
   }
 
   if (isError && skip === 0) {
     return (
-      <View style={styles.centerContainer}>
-        <Feather name="alert-circle" size={48} color={colors.error} />
-        <Text style={styles.errorTitle}>Failed to load recipes</Text>
-        <Text style={styles.errorMessage}>Please check your connection and try again.</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <Feather name="alert-circle" size={48} color={themeColors.error} />
+        <Text style={[styles.errorTitle, {color: themeColors.textPrimary}]}>Failed to load recipes</Text>
+        <Text style={[styles.errorMessage, {color: themeColors.textSecondary}]}>Please check your connection and try again.</Text>
         <TouchableOpacity
-          style={styles.retryButton}
+          style={[styles.retryButton, {backgroundColor: themeColors.primary}]}
           onPress={() => refetch()}
           activeOpacity={0.7}>
           <Text style={styles.retryButtonText}>Retry</Text>
@@ -121,10 +122,10 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   if (deduplicatedRecipes.length === 0 && !isLoading) {
     return (
-      <View style={styles.centerContainer}>
-        <Feather name="inbox" size={48} color={colors.textSecondary} />
-        <Text style={styles.emptyTitle}>No recipes found</Text>
-        <Text style={styles.emptyMessage}>Check back later for delicious recipes.</Text>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <Feather name="inbox" size={48} color={themeColors.textSecondary} />
+        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>No recipes found</Text>
+        <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>Check back later for delicious recipes.</Text>
       </View>
     );
   }
@@ -142,11 +143,11 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
-          colors={[colors.primary]}
-          tintColor={colors.primary}
+          colors={[themeColors.primary]}
+          tintColor={themeColors.primary}
         />
       }
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={[styles.listContent, {backgroundColor: themeColors.background}]}
       showsVerticalScrollIndicator={false}
     />
   );

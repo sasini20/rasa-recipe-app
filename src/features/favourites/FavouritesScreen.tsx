@@ -11,11 +11,12 @@ import type {MainTabScreenProps} from '../../app/navigation/types';
 import {RecipeCard} from '../recipes/RecipeCard';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 import {removeFavourite} from './favouritesSlice';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 
 export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab'>) {
   const dispatch = useAppDispatch();
   const favourites = useAppSelector(state => state.favourites.items);
+  const {colors: themeColors} = useTheme();
 
   const handleRecipePress = (recipeId: number) => {
     navigation.navigate('HomeTab', {
@@ -32,21 +33,21 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
     <View style={styles.cardContainer}>
       <RecipeCard recipe={item} onPress={handleRecipePress} />
       <TouchableOpacity
-        style={styles.removeButton}
+        style={[styles.removeButton, {backgroundColor: `${themeColors.error}10`, borderColor: `${themeColors.error}30`}]}
         onPress={() => handleRemoveFavourite(item.id)}
         hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-        <Feather name="trash-2" size={16} color={colors.error} />
-        <Text style={styles.removeButtonText}>Remove</Text>
+        <Feather name="trash-2" size={16} color={themeColors.error} />
+        <Text style={[styles.removeButtonText, {color: themeColors.error}]}>Remove</Text>
       </TouchableOpacity>
     </View>
   );
 
   if (favourites.length === 0) {
     return (
-      <View style={styles.centerContainer}>
-        <Feather name="heart" size={64} color={colors.textSecondary} />
-        <Text style={styles.emptyTitle}>No Favourites Yet</Text>
-        <Text style={styles.emptyMessage}>
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <Feather name="heart" size={64} color={themeColors.textSecondary} />
+        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>No Favourites Yet</Text>
+        <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>
           Tap the heart icon on any recipe to save it here for quick access.
         </Text>
       </View>
@@ -58,7 +59,7 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
       data={favourites}
       renderItem={renderRecipeCard}
       keyExtractor={item => item.id.toString()}
-      contentContainerStyle={styles.listContent}
+      contentContainerStyle={[styles.listContent, {backgroundColor: themeColors.background}]}
       showsVerticalScrollIndicator={false}
     />
   );

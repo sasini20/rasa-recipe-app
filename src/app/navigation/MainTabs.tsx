@@ -5,7 +5,8 @@ import {getFocusedRouteNameFromRoute} from '@react-navigation/native';
 import Feather from 'react-native-vector-icons/Feather';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
 import {logoutUser, selectUser} from '../../features/auth/authSlice';
-import {colors, spacing, typography, MIN_TOUCH_TARGET} from '../../shared/theme';
+import {toggleTheme} from '../../features/theme/themeSlice';
+import {colors, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 import {HomeStackNavigator} from './HomeStackNavigator';
 import type {MainTabParamList} from './types';
@@ -23,6 +24,12 @@ const headerStyles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
   },
+  iconButton: {
+    height: MIN_TOUCH_TARGET,
+    width: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   logoutButton: {
     height: MIN_TOUCH_TARGET,
     width: MIN_TOUCH_TARGET,
@@ -34,21 +41,32 @@ const headerStyles = StyleSheet.create({
 function HeaderRight() {
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
+  const {mode, colors: themeColors} = useTheme();
 
   const handleLogout = () => {
     dispatch(logoutUser());
+  };
+
+  const handleToggleTheme = () => {
+    dispatch(toggleTheme());
   };
 
   const displayName = user?.firstName || user?.username || 'User';
 
   return (
     <View style={headerStyles.container}>
-      <Text style={headerStyles.userName}>{displayName}</Text>
+      <TouchableOpacity
+        style={headerStyles.iconButton}
+        onPress={handleToggleTheme}
+        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+        <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.primary} />
+      </TouchableOpacity>
+      <Text style={[headerStyles.userName, {color: themeColors.textPrimary}]}>{displayName}</Text>
       <TouchableOpacity
         style={headerStyles.logoutButton}
         onPress={handleLogout}
         hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-        <Feather name="log-out" size={20} color={colors.primary} />
+        <Feather name="log-out" size={20} color={themeColors.primary} />
       </TouchableOpacity>
     </View>
   );
@@ -63,13 +81,24 @@ function FavouritesTabIcon({color, size}: {color: string; size: number}) {
 }
 
 export function MainTabs() {
+  const {colors: themeColors} = useTheme();
+
   return (
     <Tab.Navigator
       screenOptions={({route}) => {
         const routeName = getFocusedRouteNameFromRoute(route) as string;
         return {
           headerShown: routeName !== 'Details',
-          tabBarActiveTintColor: colors.primary,
+          tabBarActiveTintColor: themeColors.primary,
+          tabBarInactiveTintColor: themeColors.textSecondary,
+          tabBarStyle: {
+            backgroundColor: themeColors.surface,
+            borderTopColor: themeColors.border,
+          },
+          headerStyle: {
+            backgroundColor: themeColors.surface,
+          },
+          headerTintColor: themeColors.textPrimary,
         };
       }}>
       <Tab.Screen
