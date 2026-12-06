@@ -2,13 +2,22 @@ import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {LoginScreen} from '../../features/auth/LoginScreen';
 import {RegisterScreen} from '../../features/auth/RegisterScreen';
+import {useTheme} from '../../shared/theme';
 import type {AuthStackParamList} from './types';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 export function AuthNavigator() {
+  const {colors: themeColors} = useTheme();
+
   return (
-    <Stack.Navigator>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: {backgroundColor: themeColors.surface},
+        headerTintColor: themeColors.textPrimary,
+        headerShadowVisible: false,
+        contentStyle: {backgroundColor: themeColors.background},
+      }}>
       <Stack.Screen
         name="Login"
         component={LoginScreen}
@@ -17,7 +26,7 @@ export function AuthNavigator() {
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{title: 'Register'}}
+        options={{title: 'Create Account'}}
       />
     </Stack.Navigator>
   );

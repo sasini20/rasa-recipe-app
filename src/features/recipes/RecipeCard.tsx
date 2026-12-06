@@ -2,61 +2,137 @@ import React, {useState} from 'react';
 import {Image, Platform, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {Recipe} from './types';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
+import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 
 interface RecipeCardProps {
   recipe: Recipe;
   onPress: (recipeId: number) => void;
+  isFavourite?: boolean;
+  onToggleFavourite?: (recipe: Recipe) => void;
 }
 
-export function RecipeCard({recipe, onPress}: RecipeCardProps) {
+export function RecipeCard({
+  recipe,
+  onPress,
+  isFavourite = false,
+  onToggleFavourite,
+}: RecipeCardProps) {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
   const [imageError, setImageError] = useState(false);
   const {colors: themeColors} = useTheme();
 
   return (
     <TouchableOpacity
-      style={[styles.card, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}
+      style={[
+        styles.card,
+        {
+          backgroundColor: themeColors.surface,
+          borderColor: themeColors.border,
+        },
+      ]}
       onPress={() => onPress(recipe.id)}
-      activeOpacity={0.7}>
-      {imageError ? (
-        <View style={[styles.imagePlaceholder, {backgroundColor: themeColors.border}]}>
-          <Feather name="image" size={40} color={themeColors.textSecondary} />
-        </View>
-      ) : (
-        <View>
-          <Image
-            source={{uri: recipe.image}}
-            style={styles.image}
-            resizeMode="cover"
-            onError={() => setImageError(true)}
-          />
-          <View style={[styles.ratingPill, {backgroundColor: themeColors.primary}]}>
-            <Feather name="star" size={12} color={themeColors.surface} />
-            <Text style={styles.ratingPillText}>{recipe.rating}</Text>
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={`Open recipe ${recipe.name}`}>
+      <View style={styles.imageWrapper}>
+        <View
+          style={[
+            styles.imageContainer,
+            {
+              backgroundColor: themeColors.badgeNeutralBg,
+              borderColor: themeColors.border,
+            },
+          ]}>
+          {imageError ? (
+            <View style={styles.imagePlaceholder}>
+              <Feather name="image" size={36} color={themeColors.textSecondary} />
+            </View>
+          ) : (
+            <Image
+              source={{uri: recipe.image}}
+              style={styles.image}
+              resizeMode="cover"
+              onError={() => setImageError(true)}
+            />
+          )}
+
+          <View style={[styles.ratingPill, {backgroundColor: themeColors.overlay}]}>
+            <Feather name="star" size={12} color={themeColors.onPrimary} />
+            <Text style={[styles.ratingPillText, {color: themeColors.onPrimary}]}>
+              {recipe.rating.toFixed(1)}
+            </Text>
           </View>
+
+          {onToggleFavourite && (
+            <TouchableOpacity
+              style={styles.favouriteTouchTarget}
+              onPress={() => onToggleFavourite(recipe)}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isFavourite
+                  ? `Remove ${recipe.name} from favourites`
+                  : `Add ${recipe.name} to favourites`
+              }
+              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+              <View
+                style={[
+                  styles.favouriteBadge,
+                  {
+                    backgroundColor: isFavourite
+                      ? themeColors.favourite
+                      : themeColors.overlay,
+                  },
+                ]}>
+                <Feather name="heart" size={18} color={themeColors.onPrimary} />
+              </View>
+            </TouchableOpacity>
+          )}
         </View>
-      )}
+      </View>
+
       <View style={styles.content}>
         <Text style={[styles.name, {color: themeColors.textPrimary}]} numberOfLines={2}>
           {recipe.name}
         </Text>
+
         <View style={styles.badgeContainer}>
-          <View style={[styles.badge, {backgroundColor: `${themeColors.primary}15`}]}>
-            <Text style={[styles.badgeText, {color: themeColors.primary}]}>{recipe.cuisine}</Text>
+          <View style={[styles.badge, {backgroundColor: themeColors.badgeBg}]}>
+            <Text style={[styles.badgeText, {color: themeColors.primary}]} numberOfLines={1}>
+              {recipe.cuisine}
+            </Text>
           </View>
-          <View style={[styles.badge, {backgroundColor: `${themeColors.primary}15`}]}>
-            <Text style={[styles.badgeText, {color: themeColors.primary}]}>{recipe.difficulty}</Text>
+          <View style={[styles.badge, {backgroundColor: themeColors.badgeNeutralBg}]}>
+            <Text style={[styles.badgeText, {color: themeColors.textSecondary}]} numberOfLines={1}>
+              {recipe.difficulty}
+            </Text>
+          </View>
+          <View style={[styles.badge, styles.timeBadge, {backgroundColor: themeColors.badgeNeutralBg}]}>
+            <Feather name="clock" size={12} color={themeColors.textSecondary} />
+            <Text style={[styles.badgeText, {color: themeColors.textSecondary}]} numberOfLines={1}>
+              {totalTime} min
+            </Text>
           </View>
         </View>
-        <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <Feather name="clock" size={14} color={themeColors.textSecondary} />
-            <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>{totalTime} min</Text>
+
+        <View style={[styles.metaRow, {borderTopColor: themeColors.border}]}>
+          <View style={styles.metaGroup}>
+            <View style={styles.metaItem}>
+              <Feather name="zap" size={14} color={themeColors.primary} />
+              <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>
+                {recipe.caloriesPerServing} cal
+              </Text>
+            </View>
+            <View style={styles.metaItem}>
+              <Feather name="users" size={14} color={themeColors.textSecondary} />
+              <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>
+                {recipe.servings} servings
+              </Text>
+            </View>
           </View>
-          <View style={styles.metaItem}>
-            <Feather name="activity" size={14} color={themeColors.textSecondary} />
-            <Text style={[styles.metaText, {color: themeColors.textSecondary}]}>{recipe.caloriesPerServing} cal</Text>
+          <View style={styles.viewCue}>
+            <Text style={[styles.viewCueText, {color: themeColors.primary}]}>Cook</Text>
+            <Feather name="chevron-right" size={15} color={themeColors.primary} />
           </View>
         </View>
       </View>
@@ -66,86 +142,116 @@ export function RecipeCard({recipe, onPress}: RecipeCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.lg,
-    minHeight: MIN_TOUCH_TARGET,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
     ...Platform.select({
       ios: {
         shadowColor: '#000',
-        shadowOffset: {width: 0, height: 2},
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
+        shadowOffset: {width: 0, height: 3},
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
       },
       android: {
-        elevation: 2,
+        elevation: 3,
       },
     }),
   },
+  imageWrapper: {
+    paddingHorizontal: spacing.sm,
+    paddingTop: spacing.sm,
+  },
+  imageContainer: {
+    height: 184,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
   image: {
     width: '100%',
-    height: 180,
-    backgroundColor: colors.border,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    height: '100%',
   },
   imagePlaceholder: {
-    width: '100%',
-    height: 180,
-    backgroundColor: colors.border,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   ratingPill: {
     position: 'absolute',
     top: spacing.sm,
-    right: spacing.sm,
-    backgroundColor: colors.primary,
+    left: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: 5,
     borderRadius: radius.sm,
   },
   ratingPillText: {
     ...typography.caption,
-    color: colors.surface,
-    fontWeight: '600',
+    fontWeight: '700',
+  },
+  favouriteTouchTarget: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  favouriteBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   content: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   name: {
     ...typography.heading,
-    color: colors.textPrimary,
+    lineHeight: 24,
     marginBottom: spacing.sm,
   },
   badgeContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: spacing.xs,
     marginBottom: spacing.sm,
   },
   badge: {
-    backgroundColor: `${colors.primary}15`,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingVertical: 4,
     borderRadius: radius.sm,
+  },
+  timeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   badgeText: {
     ...typography.caption,
-    color: colors.primary,
-    fontWeight: '500',
+    fontWeight: '600',
+    fontSize: 12,
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  metaGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    flexShrink: 1,
   },
   metaItem: {
     flexDirection: 'row',
@@ -154,15 +260,14 @@ const styles = StyleSheet.create({
   },
   metaText: {
     ...typography.caption,
-    color: colors.textSecondary,
   },
-  ratingText: {
-    ...typography.caption,
-    color: colors.textPrimary,
-    fontWeight: '600',
+  viewCue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
-  reviewCount: {
+  viewCueText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    fontWeight: '700',
   },
 });

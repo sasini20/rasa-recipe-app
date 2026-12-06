@@ -1,5 +1,6 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -8,7 +9,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  Alert,
 } from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
 import Feather from 'react-native-vector-icons/Feather';
@@ -17,13 +17,17 @@ import type {AuthStackScreenProps} from '../../app/navigation/types';
 import {registerUser, clearError} from './authSlice';
 import {registerSchema, type RegisterFormData} from './schema';
 import {toggleTheme} from '../../features/theme/themeSlice';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
+import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
+
+type FocusedField = 'firstName' | 'lastName' | 'username' | 'email' | 'password' | null;
 
 export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
   const dispatch = useAppDispatch();
   const {isSubmitting, error} = useAppSelector(state => state.auth);
   const {mode, colors: themeColors} = useTheme();
+  const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState<FocusedField>(null);
 
   const {
     control,
@@ -40,15 +44,16 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
     },
   });
 
-  const onSubmit = (data: RegisterFormData) => {
-    dispatch(registerUser(data)).unwrap().then(() => {
+  const onSubmit = async (data: RegisterFormData) => {
+    try {
+      await dispatch(registerUser(data)).unwrap();
       Alert.alert('Registration Successful', 'You can now sign in with your credentials.', [
         {text: 'OK', onPress: () => navigation.navigate('Login')},
       ]);
-    });
+    } catch {
+      // API error message is stored in Redux auth.error and displayed inline.
+    }
   };
-
-  const [showPassword, setShowPassword] = React.useState(false);
 
   const handleToggleTheme = () => {
     dispatch(toggleTheme());
@@ -60,195 +65,372 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
     };
   }, [dispatch]);
 
+  const getFieldBorderColor = (field: Exclude<FocusedField, null>, hasError: boolean) => {
+    if (hasError) {
+      return themeColors.error;
+    }
+    if (focusedField === field) {
+      return themeColors.primary;
+    }
+    return themeColors.border;
+  };
+
   return (
     <KeyboardAvoidingView
       style={[styles.container, {backgroundColor: themeColors.background}]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled">
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.brandHeader}>
-            <View style={[styles.brandIconContainer, {backgroundColor: `${themeColors.primary}15`}]}>
-              <Feather name="award" size={32} color={themeColors.primary} />
+            <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
+              <Feather name="award" size={28} color={themeColors.primary} />
             </View>
             <Text style={[styles.brandTitle, {color: themeColors.primary}]}>Ceylon Spice</Text>
-            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>Discover authentic Sri Lankan & global recipes</Text>
+            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+              Join our culinary community
+            </Text>
             <TouchableOpacity
-              style={styles.themeToggle}
+              style={[
+                styles.themeToggle,
+                {backgroundColor: themeColors.surface, borderColor: themeColors.border},
+              ]}
               onPress={handleToggleTheme}
-              hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-              <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.textSecondary} />
+              accessibilityRole="button"
+              accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+              <Feather
+                name={mode === 'dark' ? 'sun' : 'moon'}
+                size={20}
+                color={themeColors.primary}
+              />
             </TouchableOpacity>
           </View>
           <Text style={[styles.title, {color: themeColors.textPrimary}]}>Create Account</Text>
-          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>Sign up to get started</Text>
+          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>
+            Sign up to discover and save your favourite dishes
+          </Text>
         </View>
 
-        <View style={[styles.formCard, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
+        <View
+          style={[
+            styles.formCard,
+            {backgroundColor: themeColors.surface, borderColor: themeColors.border},
+          ]}>
           <View style={styles.form}>
-          <View style={styles.row}>
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={[styles.label, {color: themeColors.textSecondary}]}>First Name</Text>
-              <Controller
-                control={control}
-                name="firstName"
-                render={({field: {onChange, onBlur, value}}) => (
-                  <TextInput
-                    style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
-                    placeholder="First name"
-                    placeholderTextColor={themeColors.textSecondary}
-                    autoCapitalize="words"
-                    value={value}
-                    onChangeText={text => {
-                      dispatch(clearError());
-                      onChange(text);
-                    }}
-                    onBlur={onBlur}
-                  />
+            <View style={styles.row}>
+              <View style={[styles.inputGroup, styles.halfWidth]}>
+                <Text style={[styles.label, {color: themeColors.textSecondary}]}>First Name</Text>
+                <Controller
+                  control={control}
+                  name="firstName"
+                  render={({field: {onChange, onBlur, value}}) => (
+                    <View
+                      style={[
+                        styles.inputWrapper,
+                        (Boolean(errors.firstName) || focusedField === 'firstName') &&
+                          styles.inputWrapperActive,
+                        {
+                          backgroundColor: themeColors.inputBackground,
+                          borderColor: getFieldBorderColor('firstName', Boolean(errors.firstName)),
+                        },
+                      ]}>
+                      <TextInput
+                        style={[styles.compactInputField, {color: themeColors.textPrimary}]}
+                        placeholder="First name"
+                        placeholderTextColor={themeColors.placeholder}
+                        autoCapitalize="words"
+                        value={value}
+                        onFocus={() => setFocusedField('firstName')}
+                        onChangeText={text => {
+                          dispatch(clearError());
+                          onChange(text);
+                        }}
+                        onBlur={() => {
+                          setFocusedField(null);
+                          onBlur();
+                        }}
+                      />
+                    </View>
+                  )}
+                />
+                {errors.firstName && (
+                  <View style={styles.inlineErrorRow}>
+                    <Feather name="alert-circle" size={13} color={themeColors.error} />
+                    <Text style={[styles.errorText, {color: themeColors.error}]}>
+                      {errors.firstName.message}
+                    </Text>
+                  </View>
                 )}
-              />
-              {errors.firstName && (
-                <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.firstName.message}</Text>
-              )}
+              </View>
+
+              <View style={[styles.inputGroup, styles.halfWidth]}>
+                <Text style={[styles.label, {color: themeColors.textSecondary}]}>Last Name</Text>
+                <Controller
+                  control={control}
+                  name="lastName"
+                  render={({field: {onChange, onBlur, value}}) => (
+                    <View
+                      style={[
+                        styles.inputWrapper,
+                        (Boolean(errors.lastName) || focusedField === 'lastName') &&
+                          styles.inputWrapperActive,
+                        {
+                          backgroundColor: themeColors.inputBackground,
+                          borderColor: getFieldBorderColor('lastName', Boolean(errors.lastName)),
+                        },
+                      ]}>
+                      <TextInput
+                        style={[styles.compactInputField, {color: themeColors.textPrimary}]}
+                        placeholder="Last name"
+                        placeholderTextColor={themeColors.placeholder}
+                        autoCapitalize="words"
+                        value={value}
+                        onFocus={() => setFocusedField('lastName')}
+                        onChangeText={text => {
+                          dispatch(clearError());
+                          onChange(text);
+                        }}
+                        onBlur={() => {
+                          setFocusedField(null);
+                          onBlur();
+                        }}
+                      />
+                    </View>
+                  )}
+                />
+                {errors.lastName && (
+                  <View style={styles.inlineErrorRow}>
+                    <Feather name="alert-circle" size={13} color={themeColors.error} />
+                    <Text style={[styles.errorText, {color: themeColors.error}]}>
+                      {errors.lastName.message}
+                    </Text>
+                  </View>
+                )}
+              </View>
             </View>
 
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={[styles.label, {color: themeColors.textSecondary}]}>Last Name</Text>
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, {color: themeColors.textSecondary}]}>Username</Text>
               <Controller
                 control={control}
-                name="lastName"
+                name="username"
                 render={({field: {onChange, onBlur, value}}) => (
-                  <TextInput
-                    style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
-                    placeholder="Last name"
-                    placeholderTextColor={themeColors.textSecondary}
-                    autoCapitalize="words"
-                    value={value}
-                    onChangeText={text => {
-                      dispatch(clearError());
-                      onChange(text);
-                    }}
-                    onBlur={onBlur}
-                  />
-                )}
-              />
-              {errors.lastName && (
-                <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.lastName.message}</Text>
-              )}
-            </View>
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Username</Text>
-            <Controller
-              control={control}
-              name="username"
-              render={({field: {onChange, onBlur, value}}) => (
-                <TextInput
-                  style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
-                  placeholder="Choose a username"
-                  placeholderTextColor={themeColors.textSecondary}
-                  autoCapitalize="none"
-                  value={value}
-                  onChangeText={text => {
-                    dispatch(clearError());
-                    onChange(text);
-                  }}
-                  onBlur={onBlur}
-                />
-              )}
-            />
-            {errors.username && (
-              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.username.message}</Text>
-            )}
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Email</Text>
-            <Controller
-              control={control}
-              name="email"
-              render={({field: {onChange, onBlur, value}}) => (
-                <TextInput
-                  style={[styles.input, {backgroundColor: themeColors.surface, borderColor: themeColors.border, color: themeColors.textPrimary}]}
-                  placeholder="Enter your email"
-                  placeholderTextColor={themeColors.textSecondary}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  value={value}
-                  onChangeText={text => {
-                    dispatch(clearError());
-                    onChange(text);
-                  }}
-                  onBlur={onBlur}
-                />
-              )}
-            />
-            {errors.email && (
-              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.email.message}</Text>
-            )}
-          </View>
-
-          <View style={styles.inputGroup}>
-            <Text style={[styles.label, {color: themeColors.textSecondary}]}>Password</Text>
-            <Controller
-              control={control}
-              name="password"
-              render={({field: {onChange, onBlur, value}}) => (
-                <View style={[styles.passwordContainer, {backgroundColor: themeColors.surface, borderColor: themeColors.border}]}>
-                  <TextInput
-                    style={[styles.passwordInput, {color: themeColors.textPrimary}]}
-                    placeholder="Create a password"
-                    placeholderTextColor={themeColors.textSecondary}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                    value={value}
-                    onChangeText={text => {
-                      dispatch(clearError());
-                      onChange(text);
-                    }}
-                    onBlur={onBlur}
-                  />
-                  <TouchableOpacity
-                    style={styles.eyeIcon}
-                    onPress={() => setShowPassword(!showPassword)}
-                    hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      (Boolean(errors.username) || focusedField === 'username') &&
+                        styles.inputWrapperActive,
+                      {
+                        backgroundColor: themeColors.inputBackground,
+                        borderColor: getFieldBorderColor('username', Boolean(errors.username)),
+                      },
+                    ]}>
                     <Feather
-                      name={showPassword ? 'eye-off' : 'eye'}
-                      size={20}
-                      color={themeColors.textSecondary}
+                      name="user"
+                      size={18}
+                      color={
+                        errors.username
+                          ? themeColors.error
+                          : focusedField === 'username'
+                          ? themeColors.primary
+                          : themeColors.textSecondary
+                      }
+                      style={styles.leadingIcon}
                     />
-                  </TouchableOpacity>
+                    <TextInput
+                      style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      placeholder="Choose a username"
+                      placeholderTextColor={themeColors.placeholder}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      value={value}
+                      onFocus={() => setFocusedField('username')}
+                      onChangeText={text => {
+                        dispatch(clearError());
+                        onChange(text);
+                      }}
+                      onBlur={() => {
+                        setFocusedField(null);
+                        onBlur();
+                      }}
+                    />
+                  </View>
+                )}
+              />
+              {errors.username && (
+                <View style={styles.inlineErrorRow}>
+                  <Feather name="alert-circle" size={14} color={themeColors.error} />
+                  <Text style={[styles.errorText, {color: themeColors.error}]}>
+                    {errors.username.message}
+                  </Text>
                 </View>
               )}
-            />
-            {errors.password && (
-              <Text style={[styles.errorText, {color: themeColors.error}]}>{errors.password.message}</Text>
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, {color: themeColors.textSecondary}]}>Email</Text>
+              <Controller
+                control={control}
+                name="email"
+                render={({field: {onChange, onBlur, value}}) => (
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      (Boolean(errors.email) || focusedField === 'email') &&
+                        styles.inputWrapperActive,
+                      {
+                        backgroundColor: themeColors.inputBackground,
+                        borderColor: getFieldBorderColor('email', Boolean(errors.email)),
+                      },
+                    ]}>
+                    <Feather
+                      name="mail"
+                      size={18}
+                      color={
+                        errors.email
+                          ? themeColors.error
+                          : focusedField === 'email'
+                          ? themeColors.primary
+                          : themeColors.textSecondary
+                      }
+                      style={styles.leadingIcon}
+                    />
+                    <TextInput
+                      style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      placeholder="Enter your email"
+                      placeholderTextColor={themeColors.placeholder}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="email-address"
+                      value={value}
+                      onFocus={() => setFocusedField('email')}
+                      onChangeText={text => {
+                        dispatch(clearError());
+                        onChange(text);
+                      }}
+                      onBlur={() => {
+                        setFocusedField(null);
+                        onBlur();
+                      }}
+                    />
+                  </View>
+                )}
+              />
+              {errors.email && (
+                <View style={styles.inlineErrorRow}>
+                  <Feather name="alert-circle" size={14} color={themeColors.error} />
+                  <Text style={[styles.errorText, {color: themeColors.error}]}>
+                    {errors.email.message}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            <View style={styles.inputGroup}>
+              <Text style={[styles.label, {color: themeColors.textSecondary}]}>Password</Text>
+              <Controller
+                control={control}
+                name="password"
+                render={({field: {onChange, onBlur, value}}) => (
+                  <View
+                    style={[
+                      styles.inputWrapper,
+                      (Boolean(errors.password) || focusedField === 'password') &&
+                        styles.inputWrapperActive,
+                      {
+                        backgroundColor: themeColors.inputBackground,
+                        borderColor: getFieldBorderColor('password', Boolean(errors.password)),
+                      },
+                    ]}>
+                    <Feather
+                      name="lock"
+                      size={18}
+                      color={
+                        errors.password
+                          ? themeColors.error
+                          : focusedField === 'password'
+                          ? themeColors.primary
+                          : themeColors.textSecondary
+                      }
+                      style={styles.leadingIcon}
+                    />
+                    <TextInput
+                      style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      placeholder="Create a password (min 6 chars)"
+                      placeholderTextColor={themeColors.placeholder}
+                      secureTextEntry={!showPassword}
+                      autoCapitalize="none"
+                      value={value}
+                      onFocus={() => setFocusedField('password')}
+                      onChangeText={text => {
+                        dispatch(clearError());
+                        onChange(text);
+                      }}
+                      onBlur={() => {
+                        setFocusedField(null);
+                        onBlur();
+                      }}
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeIcon}
+                      onPress={() => setShowPassword(!showPassword)}
+                      accessibilityRole="button"
+                      accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                      hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+                      <Feather
+                        name={showPassword ? 'eye-off' : 'eye'}
+                        size={20}
+                        color={themeColors.textSecondary}
+                      />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              />
+              {errors.password && (
+                <View style={styles.inlineErrorRow}>
+                  <Feather name="alert-circle" size={14} color={themeColors.error} />
+                  <Text style={[styles.errorText, {color: themeColors.error}]}>
+                    {errors.password.message}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {error && (
+              <View style={[styles.apiErrorBanner, {backgroundColor: `${themeColors.error}15`, borderColor: `${themeColors.error}40`}]}>
+                <Feather name="alert-triangle" size={16} color={themeColors.error} />
+                <Text style={[styles.apiErrorText, {color: themeColors.error}]}>{error}</Text>
+              </View>
             )}
+
+            <TouchableOpacity
+              style={[
+                styles.submitButton,
+                {backgroundColor: themeColors.primary},
+                isSubmitting && styles.submitButtonDisabled,
+              ]}
+              onPress={() => handleSubmit(onSubmit)()}
+              disabled={isSubmitting}
+              activeOpacity={0.8}
+              accessibilityRole="button">
+              <Text style={[styles.submitButtonText, {color: themeColors.onPrimary}]}>
+                {isSubmitting ? 'Creating account...' : 'Create Account'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.loginLink}
+              onPress={() => navigation.navigate('Login')}
+              accessibilityRole="button">
+              <Text style={[styles.loginText, {color: themeColors.textSecondary}]}>
+                Already have an account?{' '}
+                <Text style={[styles.loginLinkText, {color: themeColors.primary}]}>Sign In</Text>
+              </Text>
+            </TouchableOpacity>
           </View>
-
-          {error && <Text style={[styles.apiErrorText, {color: themeColors.error, backgroundColor: `${themeColors.error}10`}]}>{error}</Text>}
-
-          <TouchableOpacity
-            style={[styles.submitButton, {backgroundColor: themeColors.primary}, isSubmitting && styles.submitButtonDisabled]}
-            onPress={() => handleSubmit(onSubmit)()}
-            disabled={isSubmitting}>
-            {isSubmitting ? (
-              <Text style={styles.submitButtonText}>Creating account...</Text>
-            ) : (
-              <Text style={styles.submitButtonText}>Create Account</Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.loginLink}
-            onPress={() => navigation.navigate('Login')}>
-            <Text style={[styles.loginText, {color: themeColors.textSecondary}]}>
-              Already have an account? <Text style={[styles.loginLinkText, {color: themeColors.primary}]}>Sign In</Text>
-            </Text>
-          </TouchableOpacity>
-        </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -258,7 +440,6 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   scrollContent: {
     flexGrow: 1,
@@ -266,55 +447,50 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   header: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   brandHeader: {
     alignItems: 'center',
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   brandIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: `${colors.primary}15`,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   brandTitle: {
     ...typography.title,
-    color: colors.primary,
     fontWeight: '700',
     marginBottom: spacing.xs,
   },
   brandTagline: {
     ...typography.caption,
-    color: colors.textSecondary,
     textAlign: 'center',
   },
   themeToggle: {
     position: 'absolute',
     top: 0,
     right: 0,
-    height: MIN_TOUCH_TARGET,
-    width: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    borderRadius: radius.md,
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
     ...typography.title,
-    color: colors.textPrimary,
     marginBottom: spacing.xs,
   },
   subtitle: {
     ...typography.body,
-    color: colors.textSecondary,
   },
   formCard: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.lg,
     ...Platform.select({
       ios: {
@@ -329,11 +505,11 @@ const styles = StyleSheet.create({
     }),
   },
   form: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   row: {
     flexDirection: 'row',
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   halfWidth: {
     flex: 1,
@@ -343,79 +519,85 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.caption,
-    color: colors.textSecondary,
-    fontWeight: '500',
+    fontWeight: '600',
   },
-  input: {
-    height: Math.max(MIN_TOUCH_TARGET, 48),
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    color: colors.textPrimary,
-    ...typography.body,
-  },
-  passwordContainer: {
+  inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: Math.max(MIN_TOUCH_TARGET, 48),
-    backgroundColor: colors.surface,
+    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
   },
-  passwordInput: {
+  inputWrapperActive: {
+    borderWidth: 1.5,
+  },
+  leadingIcon: {
+    marginLeft: spacing.md,
+  },
+  inputField: {
+    flex: 1,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    ...typography.body,
+  },
+  compactInputField: {
     flex: 1,
     paddingHorizontal: spacing.md,
-    color: colors.textPrimary,
+    paddingVertical: spacing.sm,
     ...typography.body,
   },
   eyeIcon: {
-    paddingHorizontal: spacing.md,
-    height: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inlineErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
   errorText: {
     ...typography.caption,
-    color: colors.error,
-    marginTop: spacing.xs,
+    flex: 1,
+  },
+  apiErrorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
   },
   apiErrorText: {
     ...typography.caption,
-    color: colors.error,
-    textAlign: 'center',
-    padding: spacing.sm,
-    backgroundColor: `${colors.error}10`,
-    borderRadius: radius.sm,
+    flex: 1,
+    fontWeight: '500',
   },
   submitButton: {
-    height: Math.max(MIN_TOUCH_TARGET, 48),
-    backgroundColor: colors.primary,
+    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
     borderRadius: radius.md,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
   submitButtonDisabled: {
     opacity: 0.6,
   },
   submitButtonText: {
     ...typography.body,
-    color: colors.surface,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   loginLink: {
     alignItems: 'center',
-    height: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
     justifyContent: 'center',
   },
   loginText: {
     ...typography.body,
-    color: colors.textSecondary,
   },
   loginLinkText: {
-    color: colors.primary,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });

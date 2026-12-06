@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {colors, spacing, typography} from '../theme';
+import {spacing, typography, useTheme} from '../theme';
 
 type Props = {
   title: string;
@@ -8,9 +8,11 @@ type Props = {
 };
 
 export function PlaceholderScreen({title, children}: Props) {
+  const {colors: themeColors} = useTheme();
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.container, {backgroundColor: themeColors.background}]}>
+      <Text style={[styles.title, {color: themeColors.textPrimary}]}>{title}</Text>
       {children}
     </View>
   );
@@ -19,11 +21,10 @@ export function PlaceholderScreen({title, children}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
     padding: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: {...typography.title, color: colors.textPrimary},
+  title: {...typography.title},
 });

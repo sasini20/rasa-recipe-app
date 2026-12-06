@@ -13,7 +13,7 @@ export interface Recipe {
   image: string;
   rating: number;
   reviewCount: number;
-  mealType: string;
+  mealType: string | string[];
 }
 
 export interface RecipesResponse {

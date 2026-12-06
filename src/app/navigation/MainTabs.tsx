@@ -6,7 +6,7 @@ import Feather from 'react-native-vector-icons/Feather';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
 import {logoutUser, selectUser} from '../../features/auth/authSlice';
 import {toggleTheme} from '../../features/theme/themeSlice';
-import {colors, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
+import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 import {HomeStackNavigator} from './HomeStackNavigator';
 import type {MainTabParamList} from './types';
@@ -17,24 +17,29 @@ const headerStyles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.xs,
+    paddingRight: spacing.xs,
+  },
+  userBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    maxWidth: 115,
   },
   userName: {
-    ...typography.body,
-    color: colors.textPrimary,
+    ...typography.caption,
     fontWeight: '600',
+    flexShrink: 1,
   },
   iconButton: {
-    height: MIN_TOUCH_TARGET,
-    width: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  logoutButton: {
-    height: MIN_TOUCH_TARGET,
-    width: MIN_TOUCH_TARGET,
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderRadius: radius.md,
   },
 });
 
@@ -51,21 +56,37 @@ function HeaderRight() {
     dispatch(toggleTheme());
   };
 
-  const displayName = user?.firstName || user?.username || 'User';
+  const displayName = user?.firstName || user?.username || 'Chef';
 
   return (
     <View style={headerStyles.container}>
+      <View style={[headerStyles.userBadge, {backgroundColor: themeColors.badgeNeutralBg}]}>
+        <Feather name="user" size={13} color={themeColors.primary} />
+        <Text
+          style={[headerStyles.userName, {color: themeColors.textPrimary}]}
+          numberOfLines={1}
+          ellipsizeMode="tail">
+          {displayName}
+        </Text>
+      </View>
       <TouchableOpacity
         style={headerStyles.iconButton}
         onPress={handleToggleTheme}
-        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-        <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.primary} />
+        accessibilityRole="button"
+        accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+        <Feather
+          name={mode === 'dark' ? 'sun' : 'moon'}
+          size={20}
+          color={themeColors.primary}
+        />
       </TouchableOpacity>
-      <Text style={[headerStyles.userName, {color: themeColors.textPrimary}]}>{displayName}</Text>
       <TouchableOpacity
-        style={headerStyles.logoutButton}
+        style={headerStyles.iconButton}
         onPress={handleLogout}
-        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
         <Feather name="log-out" size={20} color={themeColors.primary} />
       </TouchableOpacity>
     </View>
@@ -91,13 +112,22 @@ export function MainTabs() {
           headerShown: routeName !== 'Details',
           tabBarActiveTintColor: themeColors.primary,
           tabBarInactiveTintColor: themeColors.textSecondary,
+          tabBarItemStyle: {
+            minHeight: MIN_TOUCH_TARGET,
+          },
+          tabBarLabelStyle: {
+            fontSize: 12,
+            fontWeight: '600',
+          },
           tabBarStyle: {
             backgroundColor: themeColors.surface,
             borderTopColor: themeColors.border,
+            paddingTop: spacing.xs,
           },
           headerStyle: {
             backgroundColor: themeColors.surface,
           },
+          headerShadowVisible: false,
           headerTintColor: themeColors.textPrimary,
         };
       }}>
@@ -122,6 +152,7 @@ export function MainTabs() {
           title: 'Favourites',
           headerShown: true,
           headerRight: HeaderRight,
+          tabBarLabel: 'Favourites',
           tabBarIcon: FavouritesTabIcon,
         }}
       />

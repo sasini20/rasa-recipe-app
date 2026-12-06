@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {
   FlatList,
   StyleSheet,
@@ -9,105 +9,207 @@ import {
 import Feather from 'react-native-vector-icons/Feather';
 import type {MainTabScreenProps} from '../../app/navigation/types';
 import {RecipeCard} from '../recipes/RecipeCard';
+import type {Recipe} from '../recipes/types';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
-import {removeFavourite} from './favouritesSlice';
-import {colors, radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
+import {removeFavourite, toggleFavourite} from './favouritesSlice';
+import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 
 export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab'>) {
   const dispatch = useAppDispatch();
   const favourites = useAppSelector(state => state.favourites.items);
   const {colors: themeColors} = useTheme();
 
-  const handleRecipePress = (recipeId: number) => {
+  const handleRecipePress = useCallback(
+    (recipeId: number) => {
+      navigation.navigate('HomeTab', {
+        screen: 'Details',
+        params: {recipeId},
+      });
+    },
+    [navigation],
+  );
+
+  const handleExploreRecipes = useCallback(() => {
     navigation.navigate('HomeTab', {
-      screen: 'Details',
-      params: {recipeId},
-    } as never);
-  };
+      screen: 'HomeList',
+    });
+  }, [navigation]);
 
-  const handleRemoveFavourite = (recipeId: number) => {
-    dispatch(removeFavourite(recipeId));
-  };
+  const handleToggleFavourite = useCallback(
+    (recipe: Recipe) => {
+      dispatch(toggleFavourite(recipe));
+    },
+    [dispatch],
+  );
 
-  const renderRecipeCard = ({item}: {item: any}) => (
-    <View style={styles.cardContainer}>
-      <RecipeCard recipe={item} onPress={handleRecipePress} />
-      <TouchableOpacity
-        style={[styles.removeButton, {backgroundColor: `${themeColors.error}10`, borderColor: `${themeColors.error}30`}]}
-        onPress={() => handleRemoveFavourite(item.id)}
-        hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-        <Feather name="trash-2" size={16} color={themeColors.error} />
-        <Text style={[styles.removeButtonText, {color: themeColors.error}]}>Remove</Text>
-      </TouchableOpacity>
+  const handleRemoveFavourite = useCallback(
+    (recipeId: number) => {
+      dispatch(removeFavourite(recipeId));
+    },
+    [dispatch],
+  );
+
+  const renderRecipeCard = useCallback(
+    ({item}: {item: Recipe}) => (
+      <View style={styles.cardContainer}>
+        <RecipeCard
+          recipe={item}
+          onPress={handleRecipePress}
+          isFavourite
+          onToggleFavourite={handleToggleFavourite}
+        />
+        <TouchableOpacity
+          style={[
+            styles.removeButton,
+            {
+              backgroundColor: `${themeColors.error}12`,
+              borderColor: `${themeColors.error}35`,
+            },
+          ]}
+          onPress={() => handleRemoveFavourite(item.id)}
+          activeOpacity={0.75}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${item.name} from favourites`}
+          hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+          <Feather name="trash-2" size={16} color={themeColors.error} />
+          <Text style={[styles.removeButtonText, {color: themeColors.error}]}>
+            Remove from Favourites
+          </Text>
+        </TouchableOpacity>
+      </View>
+    ),
+    [handleRecipePress, handleToggleFavourite, handleRemoveFavourite, themeColors],
+  );
+
+  const renderListHeader = () => (
+    <View style={styles.listHeader}>
+      <Text style={[styles.headerTitle, {color: themeColors.textPrimary}]}>
+        Saved Recipes ({favourites.length})
+      </Text>
+      <Text style={[styles.headerSubtitle, {color: themeColors.textSecondary}]}>
+        Stored offline on your device for instant access
+      </Text>
     </View>
   );
 
   if (favourites.length === 0) {
     return (
       <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
-        <Feather name="heart" size={64} color={themeColors.textSecondary} />
-        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>No Favourites Yet</Text>
-        <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>
-          Tap the heart icon on any recipe to save it here for quick access.
+        <View style={[styles.emptyIconCircle, {backgroundColor: themeColors.badgeBg}]}>
+          <Feather name="heart" size={40} color={themeColors.primary} />
+        </View>
+        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>
+          No Favourites Yet
         </Text>
+        <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>
+          Tap the heart icon on any recipe card or details page to save your favourite dishes here.
+        </Text>
+        <TouchableOpacity
+          style={[styles.exploreButton, {backgroundColor: themeColors.primary}]}
+          onPress={handleExploreRecipes}
+          activeOpacity={0.8}
+          accessibilityRole="button">
+          <Feather name="compass" size={18} color={themeColors.onPrimary} />
+          <Text style={[styles.exploreButtonText, {color: themeColors.onPrimary}]}>
+            Explore Recipes
+          </Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   return (
     <FlatList
+      style={[styles.list, {backgroundColor: themeColors.background}]}
       data={favourites}
       renderItem={renderRecipeCard}
       keyExtractor={item => item.id.toString()}
-      contentContainerStyle={[styles.listContent, {backgroundColor: themeColors.background}]}
+      ListHeaderComponent={renderListHeader}
+      contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  list: {
+    flex: 1,
+  },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.lg,
-    backgroundColor: colors.background,
+  },
+  emptyIconCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   emptyTitle: {
     ...typography.title,
-    color: colors.textPrimary,
     marginTop: spacing.lg,
     marginBottom: spacing.xs,
+    textAlign: 'center',
   },
   emptyMessage: {
     ...typography.body,
-    color: colors.textSecondary,
     textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: spacing.lg,
+    maxWidth: 320,
+  },
+  exploreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+  },
+  exploreButtonText: {
+    ...typography.body,
+    fontWeight: '700',
   },
   listContent: {
-    padding: spacing.lg,
-    backgroundColor: colors.background,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  listHeader: {
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    gap: spacing.xs,
+  },
+  headerTitle: {
+    ...typography.heading,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  headerSubtitle: {
+    ...typography.caption,
   },
   cardContainer: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   removeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    backgroundColor: `${colors.error}10`,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
     minHeight: MIN_TOUCH_TARGET,
-    marginTop: spacing.sm,
+    marginTop: -spacing.xs,
     borderWidth: 1,
-    borderColor: `${colors.error}30`,
   },
   removeButtonText: {
     ...typography.caption,
-    color: colors.error,
-    fontWeight: '600',
+    fontWeight: '700',
   },
 });
