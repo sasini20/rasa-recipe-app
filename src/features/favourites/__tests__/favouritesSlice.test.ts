@@ -1,4 +1,4 @@
-import {configureStore} from '@reduxjs/toolkit';
+import {createAppStore} from '../../../app/store';
 import favouritesReducer, {
   toggleFavourite,
   removeFavourite,
@@ -35,17 +35,13 @@ describe('favouritesSlice', () => {
   });
 
   it('should have empty initial state', () => {
-    const store = configureStore({
-      reducer: {favourites: favouritesReducer},
-    });
+    const store = createAppStore();
     const state = store.getState().favourites;
     expect(state.items).toEqual([]);
   });
 
   it('should add and remove a recipe via toggleFavourite', () => {
-    const store = configureStore({
-      reducer: {favourites: favouritesReducer},
-    });
+    const store = createAppStore();
 
     store.dispatch(toggleFavourite(mockRecipe));
     expect(store.getState().favourites.items).toHaveLength(1);
@@ -59,9 +55,7 @@ describe('favouritesSlice', () => {
 
   it('should remove only the matching recipe ID via removeFavourite', () => {
     const mockRecipe2: Recipe = {...mockRecipe, id: 2};
-    const store = configureStore({
-      reducer: {favourites: favouritesReducer},
-    });
+    const store = createAppStore();
 
     store.dispatch(toggleFavourite(mockRecipe));
     store.dispatch(toggleFavourite(mockRecipe2));
@@ -73,5 +67,10 @@ describe('favouritesSlice', () => {
     expect(state.items).toHaveLength(1);
     expect(state.items[0].id).toBe(2);
     expect(favouritesStorage.saveFavouritesToStorage).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps favourite reducers free of storage writes', () => {
+    favouritesReducer(undefined, toggleFavourite(mockRecipe));
+    expect(favouritesStorage.saveFavouritesToStorage).not.toHaveBeenCalled();
   });
 });

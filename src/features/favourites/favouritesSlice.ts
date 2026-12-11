@@ -1,6 +1,6 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import type {Recipe} from '../recipes/types';
-import {loadFavouritesFromStorage, saveFavouritesToStorage} from './favouritesStorage';
+import {loadFavouritesFromStorage} from './favouritesStorage';
 
 interface FavouritesState {
   items: Recipe[];
@@ -23,13 +23,10 @@ const favouritesSlice = createSlice({
       } else {
         state.items.push(recipe);
       }
-      
-      saveFavouritesToStorage(state.items);
     },
     removeFavourite: (state, action: PayloadAction<number>) => {
       const recipeId = action.payload;
       state.items = state.items.filter(item => item.id !== recipeId);
-      saveFavouritesToStorage(state.items);
     },
   },
 });

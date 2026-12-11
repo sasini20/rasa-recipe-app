@@ -47,7 +47,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      await dispatch(registerUser(data)).unwrap();
+      await dispatch(registerUser(data));
       Alert.alert('Registration Successful', 'You can now sign in with your credentials.', [
         {text: 'OK', onPress: () => navigation.navigate('Login')},
       ]);

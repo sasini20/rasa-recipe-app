@@ -17,7 +17,9 @@ The AI tool used was GitHub Copilot in VS Code. Its output was treated as a draf
 - **Jest Unit Testing & Mocking:**
   AI assisted in generating initial test cases for `auth.test.ts`, `favouritesSlice.test.ts`, `themeSlice.test.ts`, and `localizeRecipe.test.ts`, as well as mock stubs in `jest.setup.js`.
 - **Profile & Account Flows:**
-  AI assisted with the typed `ProfileTab`, profile update validation and Redux flow, per-user MMKV display-name overrides, and the password-change form/API request sequence. Passwords remain in the screen's form state and are never dispatched to Redux or persisted.
+  AI assisted with the typed `ProfileTab`, profile update validation and Redux flow, per-user MMKV display-name overrides, and the password-change form/API request sequence. Password-change values stay within the screen/request flow; login and registration custom thunks dispatch only sanitized actions, not credential arguments.
+- **State Purity & Session Recovery:**
+  AI assisted with moving theme/favourite MMKV writes into Redux listener middleware, classifying unauthorized versus transient session-restore failures, and adding a retry state that preserves the Keychain token during offline/server errors.
 - **UI Polish & Accessibility:**
   AI helped iterate on form states, Feather icon use, touch-target sizing, loading/empty/error states, and the editorial `WelcomeScreen`. I reviewed and adjusted the resulting component styles and interactions against the current semantic theme tokens and `MIN_TOUCH_TARGET`.
 
@@ -46,8 +48,13 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
   3. `RecipeCard.tsx` initially omitted a direct quick-favourite toggle button.
 - **What was caught & fixed:**
   1. Kept a dedicated `onPrimary: '#FFFFFF'` foreground for content on filled primary buttons in both palettes, alongside semantic tokens such as `inputBackground`, `placeholder`, `badgeBg`, `badgeNeutralBg`, and `overlay`.
-  2. Guarded pagination merges in `HomeScreen.tsx` with `if (!data || data.skip !== skip) return;`, preserved visible items during pull-to-refresh with a `pendingRefreshRef`, and typed `allRecipes` as `Recipe[]` instead of `any[]`.
+  2. Guarded pagination merges in `HomeScreen.tsx` with `if (!data || data.skip !== skip) return;`, added a synchronous in-flight page lock for rapid `onEndReached` calls, preserved the loaded list until refresh completes, and typed `allRecipes` as `Recipe[]`.
   3. Added a `48dp x 48dp` quick-favourite heart button directly on `RecipeCard.tsx`, added the `Explore Recipes` CTA on `FavouritesScreen.tsx` empty state, and normalized `mealType: string | string[]` for DummyJSON compatibility.
+
+### F. Sanitized Credentials, Session Recovery & Pure Persistence
+- **What needed refinement:** `createAsyncThunk` retains its original argument in action metadata, so passing login or registration form objects could expose plaintext passwords to Redux action history even though passwords were not in slice state. Session restoration also treated every `/auth/me` failure as an invalid token, and theme/favourite reducers wrote directly to MMKV.
+- **What was corrected:** Replaced credential-bearing async thunks with custom thunks that dispatch only password-free status and user actions. Session restoration now clears Keychain only on 401/403 or an invalid session response; transient failures retain the token and show a retry option. Theme and favourite writes now run in listener middleware after pure reducer updates. Login/registration schemas trim names and usernames while preserving passwords exactly.
+- **How it was checked:** Added tests for action payload redaction, both session-restore error classes, whitespace validation, reducer purity, listener persistence, pagination races/refresh/deduplication, Details fetch/favourites, RecipeCard summaries, and Profile editing/password submission.
 
 ### E. Welcome Screen Layout & Dark-Mode Banding
 - **What AI generated:** An earlier welcome concept used a floating card/box around the brand content, included an `award` badge and an arrow in the primary action, and used several nested translucent rectangles to build the background wash.
@@ -60,4 +67,4 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
 I reviewed and verified all code submitted for this project and understand every line included in the submission. All AI-assisted and manual changes were verified locally using:
 1. `npx tsc --noEmit` — 0 TypeScript errors
 2. `npm run lint` — 0 ESLint errors or warnings
-3. `npm test -- --watchAll=false` — 5 test suites, 45 passing tests
+3. `npm test -- --watchAll=false` — 9 test suites, 58 passing tests

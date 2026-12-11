@@ -173,7 +173,6 @@ export function MainTabs() {
         options={{
           title: 'Profile',
           headerShown: true,
-          headerRight: HeaderRight,
           tabBarLabel: 'Profile',
           tabBarIcon: ProfileTabIcon,
         }}

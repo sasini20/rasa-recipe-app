@@ -162,6 +162,7 @@ src/
 |-------|------------|----------------|
 | **Remote Server State & Caching** | Redux Toolkit + RTK Query (`recipesApi`) | Paginated `/recipes` fetching, `/recipes/{id}` caching, `transformResponse` localization, loading/error states |
 | **Client UI & Domain State** | Redux Toolkit Slices (`authSlice`, `favouritesSlice`, `themeSlice`) | Authenticated user profile, saved favourites list, active Light/Dark theme mode |
+| **Persistence Side Effects** | Redux listener middleware (`src/app/store.ts`) | Writes theme and favourite changes to MMKV after reducer updates; reducers remain pure |
 | **Sensitive Token Persistence** | `react-native-keychain` | Stores JWT access token exclusively in Android Keystore / iOS Keychain; never stored in Redux or MMKV |
 | **Fast Offline Persistence** | `react-native-mmkv` | Synchronous local persistence for saved favourites (`@ceylon_spice/favourites`), theme mode (`@ceylon_spice/theme`), and display-name overrides (`@ceylon_spice/profile_override_<id>`); never password values |
 
@@ -169,9 +170,9 @@ src/
 
 ## Key Decisions
 
-1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, append unseen IDs, and keep the current list visible during refresh; this avoids stale-page races and duplicate cards.
-2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. I use MMKV only for non-sensitive favourites, theme preference, and profile display-name overrides, because those values need fast local persistence but do not require credential-grade storage. Password form values never enter Redux or MMKV.
-3. **Feature-based structure:** I group code by product area (`auth`, `recipes`, `favourites`, and `theme`) so each domain's screens, API/state logic, storage, and tests are easy to find. I keep application wiring and typed navigation in `src/app/`, and reusable theme/API pieces in `src/shared/`.
+1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, synchronously lock each requested page, append unseen IDs, and keep the current list visible until a refresh completes; this avoids stale-page races, repeated `onEndReached` increments, and duplicate cards.
+2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. Login and registration use custom thunks that dispatch only sanitized status/user actions, so passwords do not appear in Redux action metadata. I use MMKV only for non-sensitive favourites, theme preference, and profile display-name overrides.
+3. **Feature-based structure and pure reducers:** I group code by product area (`auth`, `recipes`, `favourites`, and `theme`) so each domain's screens, API/state logic, storage, and tests are easy to find. I keep application wiring and typed navigation in `src/app/`, and use Redux listener middleware for persistence writes outside reducers.
 4. **Semantic themes and editorial welcome:** I centralize colors, spacing, typography, radii, and the `MIN_TOUCH_TARGET = 48` requirement in `src/shared/theme/` and consume semantic color roles through `useTheme()`. I kept the `WelcomeScreen` borderless and editorial, and use one full-screen wash per theme so the dark background stays smooth without stacked overlay seams.
 
 ---
@@ -180,11 +181,15 @@ src/
 
 Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`react-native-mmkv`, `react-native-keychain`, `react-native-vector-icons/Feather`, `react-native-safe-area-context`) mocked in `jest.setup.js`:
 
-- **5 Test Suites Passed / 45 Tests Passed:**
-  - `src/features/auth/__tests__/auth.test.ts` — Zod login, registration, profile and password validation; profile override persistence, auth thunks, and profile reducer behavior
-  - `src/features/favourites/__tests__/favouritesSlice.test.ts` — `toggleFavourite`, `removeFavourite`, and MMKV persistence sync
-  - `src/features/theme/__tests__/themeSlice.test.ts` — `toggleTheme`, `setTheme`, and MMKV persistence sync
-  - `src/features/recipes/__tests__/localizeRecipe.test.ts` — Curated recipe overrides for IDs 1–10 and pass-through for IDs outside 1–10
+- **9 Test Suites Passed / 58 Tests Passed:**
+  - `src/features/auth/__tests__/auth.test.ts` — Zod validation, transient/unauthorized session restoration, sanitized auth actions, profile overrides, and auth state
+  - `src/features/auth/__tests__/ProfileScreen.test.tsx` — profile display/edit/persistence and password validation/submission without Redux or MMKV password storage
+  - `src/features/favourites/__tests__/favouritesSlice.test.ts` — pure `toggleFavourite`/`removeFavourite` reducers and listener-driven MMKV persistence
+  - `src/features/theme/__tests__/themeSlice.test.ts` — pure theme reducers and listener-driven MMKV persistence
+  - `src/features/recipes/__tests__/HomeScreen.test.tsx` — pagination, duplicate-ID filtering, refresh preservation, end state, and rapid `onEndReached` calls
+  - `src/features/recipes/__tests__/DetailsScreen.test.tsx` — fetch-by-ID and favourite toggle behavior
+  - `src/features/recipes/__tests__/RecipeCard.test.tsx` — concise, theme-aware derived recipe summary
+  - `src/features/recipes/__tests__/localizeRecipe.test.ts` — curated recipe overrides for IDs 1–10 and pass-through for IDs outside 1–10
   - `__tests__/App.test.tsx` — Root `<App />` render smoke test
 
 ---
@@ -202,7 +207,7 @@ Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`r
 | **Dark Mode** | ![Dark Mode](docs/screenshots/dark-mode.png) | Full Dark Mode palette across feeds, forms, and recipe details |
 | **Welcome** | `docs/screenshots/welcome.png` (to be captured) | Borderless editorial welcome screen and theme toggle |
 
-The screenshots currently in the repository are development captures. Final screenshots for every listed screen will be captured and committed immediately before submission.
+The screenshots currently in the repository are development captures. Final screenshots for every listed screen will be captured and committed immediately before submission. The three-minute demo video is also pending capture and is not included in the repository yet.
 
 ---
 

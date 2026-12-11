@@ -28,6 +28,16 @@ type RequestOptions = {
   token?: string;
 };
 
+export class AuthApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+    this.name = 'AuthApiError';
+  }
+}
+
 async function request<T>(
   path: string,
   {method = 'GET', body, token}: RequestOptions = {},
@@ -46,7 +56,7 @@ async function request<T>(
   if (!response.ok) {
     const message =
       data && typeof data.message === 'string' ? data.message : 'Request failed';
-    throw new Error(message);
+    throw new AuthApiError(message, response.status);
   }
   return data as T;
 }
@@ -62,8 +72,16 @@ export async function verifyCredentials(username: string, password: string): Pro
   await login(username, password);
 }
 
-export function getCurrentUser(token: string) {
-  return request<AuthUser>('/auth/me', {token});
+export async function getCurrentUser(token: string) {
+  const user = await request<AuthUser>('/auth/me', {token});
+  if (!user || !Number.isInteger(user.id) || typeof user.username !== 'string') {
+    throw new AuthApiError('The saved session is invalid.', 401);
+  }
+  return user;
+}
+
+export function isUnauthorizedError(error: unknown): boolean {
+  return error instanceof AuthApiError && (error.status === 401 || error.status === 403);
 }
 
 export async function updateProfile(

@@ -1,4 +1,5 @@
 import {configureStore} from '@reduxjs/toolkit';
+import type {Middleware} from '@reduxjs/toolkit';
 import authReducer, {
   clearError,
   loginUser,
@@ -24,6 +25,8 @@ import {recipesApi} from '../../recipes/recipesApi';
 jest.mock('../authApi');
 jest.mock('../secureToken');
 jest.mock('../profileStorage');
+
+const actualAuthApi = jest.requireActual<typeof import('../authApi')>('../authApi');
 
 describe('auth validation schemas', () => {
   describe('editProfileSchema', () => {
@@ -99,6 +102,19 @@ describe('auth validation schemas', () => {
       }
     });
 
+    it('trims usernames and rejects whitespace-only input without trimming passwords', () => {
+      const result = loginSchema.safeParse({
+        username: '  testuser  ',
+        password: ' pass  ',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual({username: 'testuser', password: ' pass  '});
+      }
+      expect(loginSchema.safeParse({username: '   ', password: 'password'}).success).toBe(false);
+    });
+
     it('should fail with password shorter than 6 characters', () => {
       const invalidData = {
         username: 'testuser',
@@ -147,6 +163,45 @@ describe('auth validation schemas', () => {
       if (!result.success) {
         expect(result.error.issues[0].message).toBe('First name is required');
       }
+    });
+
+    it('trims names and username and rejects whitespace-only values', () => {
+      const result = registerSchema.safeParse({
+        firstName: ' Ada ',
+        lastName: ' Lovelace ',
+        username: ' ada ',
+        email: 'ada@example.com',
+        password: ' pass  ',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual({
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          username: 'ada',
+          email: 'ada@example.com',
+          password: ' pass  ',
+        });
+      }
+      expect(
+        registerSchema.safeParse({
+          firstName: '   ',
+          lastName: 'Lovelace',
+          username: 'ada',
+          email: 'ada@example.com',
+          password: 'password',
+        }).success,
+      ).toBe(false);
+      expect(
+        registerSchema.safeParse({
+          firstName: 'Ada',
+          lastName: 'Lovelace',
+          username: '   ',
+          email: 'ada@example.com',
+          password: 'password',
+        }).success,
+      ).toBe(false);
     });
 
     it('should fail with empty last name', () => {
@@ -214,6 +269,7 @@ describe('auth validation schemas', () => {
 describe('authSlice', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (authApi.isUnauthorizedError as jest.Mock).mockImplementation(actualAuthApi.isUnauthorizedError);
     (profileStorage.loadProfileOverride as jest.Mock).mockReturnValue(null);
     (profileStorage.saveProfileOverride as jest.Mock).mockImplementation(() => undefined);
   });
@@ -227,6 +283,17 @@ describe('authSlice', () => {
     image: 'https://example.com/image.jpg',
   };
 
+  const createAuthStore = () =>
+    configureStore({
+      reducer: {
+        auth: authReducer,
+        favourites: favouritesReducer,
+        theme: themeReducer,
+        [recipesApi.reducerPath]: recipesApi.reducer,
+      },
+      middleware: getDefaultMiddleware => getDefaultMiddleware().concat(recipesApi.middleware),
+    });
+
   it('should have correct initial state', () => {
     const store = configureStore({
       reducer: {auth: authReducer},
@@ -234,6 +301,7 @@ describe('authSlice', () => {
     const state = store.getState().auth;
     expect(state.user).toBeNull();
     expect(state.isRestoring).toBe(true);
+    expect(state.restoreError).toBeNull();
     expect(state.isSubmitting).toBe(false);
     expect(state.error).toBeNull();
   });
@@ -245,6 +313,7 @@ describe('authSlice', () => {
         auth: {
           user: null,
           isRestoring: false,
+          restoreError: null,
           isSubmitting: false,
           error: 'Test error',
         },
@@ -293,22 +362,48 @@ describe('authSlice', () => {
 
   it('should handle restoreSession with no token', async () => {
     (secureToken.getToken as jest.Mock).mockResolvedValue(null);
-    
+
     const store = configureStore({
       reducer: {auth: authReducer},
     });
-    
+
     await store.dispatch(restoreSession());
     const state = store.getState().auth;
-    
+
     expect(state.user).toBeNull();
     expect(state.isRestoring).toBe(false);
   });
 
+  it('clears a saved token when session restoration is unauthorized', async () => {
+    (secureToken.getToken as jest.Mock).mockResolvedValue('invalid-token');
+    (authApi.getCurrentUser as jest.Mock).mockRejectedValue(
+      new actualAuthApi.AuthApiError('Unauthorized', 401),
+    );
+    (secureToken.clearToken as jest.Mock).mockResolvedValue(undefined);
+    const store = configureStore({reducer: {auth: authReducer}});
+
+    await store.dispatch(restoreSession());
+
+    expect(secureToken.clearToken).toHaveBeenCalledTimes(1);
+    expect(store.getState().auth.user).toBeNull();
+    expect(store.getState().auth.restoreError).toBeNull();
+  });
+
+  it('preserves the saved token and exposes a retryable error on transient restore failure', async () => {
+    (secureToken.getToken as jest.Mock).mockResolvedValue('valid-token');
+    (authApi.getCurrentUser as jest.Mock).mockRejectedValue(new Error('Network unavailable'));
+    const store = configureStore({reducer: {auth: authReducer}});
+
+    await store.dispatch(restoreSession());
+
+    expect(secureToken.clearToken).not.toHaveBeenCalled();
+    expect(store.getState().auth.user).toBeNull();
+    expect(store.getState().auth.isRestoring).toBe(false);
+    expect(store.getState().auth.restoreError).toBe('Network unavailable');
+  });
+
   it('should handle loginUser pending', () => {
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
     store.dispatch(loginUser({username: 'test', password: 'password'}));
     const state = store.getState().auth;
@@ -324,9 +419,7 @@ describe('authSlice', () => {
     });
     (secureToken.saveToken as jest.Mock).mockResolvedValue(undefined);
     
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
     await store.dispatch(loginUser({username: 'test', password: 'password'}));
     const state = store.getState().auth;
@@ -334,6 +427,47 @@ describe('authSlice', () => {
     expect(state.isSubmitting).toBe(false);
     expect(state.user).toEqual(mockAuthUser);
     expect(secureToken.saveToken).toHaveBeenCalledWith('test-token');
+  });
+
+  it('does not put login or registration passwords into Redux actions', async () => {
+    const recordedActions: unknown[] = [];
+    const recordActions: Middleware = () => next => action => {
+      recordedActions.push(action);
+      return next(action);
+    };
+    (authApi.login as jest.Mock).mockResolvedValue({
+      accessToken: 'test-token',
+      ...mockAuthUser,
+    });
+    (authApi.registerUser as jest.Mock).mockResolvedValue({id: 2});
+    (secureToken.saveToken as jest.Mock).mockResolvedValue(undefined);
+    const store = configureStore({
+      reducer: {
+        auth: authReducer,
+        favourites: favouritesReducer,
+        theme: themeReducer,
+        [recipesApi.reducerPath]: recipesApi.reducer,
+      },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware().concat(recipesApi.middleware, recordActions),
+    });
+
+    await store.dispatch(loginUser({username: 'testuser', password: 'login-secret'}));
+    await store.dispatch(
+      registerUser({
+        firstName: 'Test',
+        lastName: 'User',
+        username: 'testuser',
+        email: 'test@example.com',
+        password: 'register-secret',
+      }),
+    );
+
+    const actionLog = JSON.stringify(recordedActions);
+    expect(actionLog).not.toContain('login-secret');
+    expect(actionLog).not.toContain('register-secret');
+    expect(recordedActions.every(action => !('meta' in (action as object)))).toBe(true);
+    expect(JSON.stringify(store.getState().auth)).not.toContain('secret');
   });
 
   it('should update the signed-in profile without adding password data to auth state', () => {
@@ -344,6 +478,7 @@ describe('authSlice', () => {
         auth: {
           user: mockAuthUser,
           isRestoring: false,
+          restoreError: null,
           isSubmitting: false,
           error: null,
         },
@@ -380,6 +515,7 @@ describe('authSlice', () => {
         auth: {
           user: mockAuthUser,
           isRestoring: false,
+          restoreError: null,
           isSubmitting: false,
           error: null,
         },
@@ -408,9 +544,7 @@ describe('authSlice', () => {
   it('should handle loginUser rejected', async () => {
     (authApi.login as jest.Mock).mockRejectedValue(new Error('Invalid credentials'));
     
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
     await store.dispatch(loginUser({username: 'test', password: 'wrong'}));
     const state = store.getState().auth;
@@ -420,9 +554,7 @@ describe('authSlice', () => {
   });
 
   it('should handle registerUser pending', () => {
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
     store.dispatch(registerUser({
       firstName: 'Test',
@@ -440,9 +572,7 @@ describe('authSlice', () => {
   it('should handle registerUser fulfilled', async () => {
     (authApi.registerUser as jest.Mock).mockResolvedValue(undefined);
     
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
     await store.dispatch(registerUser({
       firstName: 'Test',
@@ -459,17 +589,19 @@ describe('authSlice', () => {
   it('should handle registerUser rejected', async () => {
     (authApi.registerUser as jest.Mock).mockRejectedValue(new Error('Username already exists'));
     
-    const store = configureStore({
-      reducer: {auth: authReducer},
-    });
+    const store = createAuthStore();
     
-    await store.dispatch(registerUser({
-      firstName: 'Test',
-      lastName: 'User',
-      username: 'testuser',
-      email: 'test@example.com',
-      password: 'password',
-    }));
+    await expect(
+      store.dispatch(
+        registerUser({
+          firstName: 'Test',
+          lastName: 'User',
+          username: 'testuser',
+          email: 'test@example.com',
+          password: 'password',
+        }),
+      ),
+    ).rejects.toThrow('Username already exists');
     const state = store.getState().auth;
     
     expect(state.isSubmitting).toBe(false);
@@ -485,6 +617,7 @@ describe('authSlice', () => {
         auth: {
           user: mockAuthUser,
           isRestoring: false,
+          restoreError: null,
           isSubmitting: false,
           error: null,
         },

@@ -30,6 +30,8 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   const [activeFilter, setActiveFilter] = useState<RecipeFilter>('All');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const pendingRefreshRef = useRef(false);
+  const isRefreshingRef = useRef(false);
+  const loadingSkipRef = useRef<number | null>(null);
 
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
@@ -80,6 +82,9 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     if (!data || data.skip !== skip) {
       return;
     }
+    if (skip === 0 && isRefreshingRef.current) {
+      return;
+    }
     const recipes = data.recipes ?? [];
     if (skip === 0) {
       setAllRecipes(recipes);
@@ -93,26 +98,56 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   }, [data, skip]);
 
   useEffect(() => {
+    if (loadingSkipRef.current !== null && (!isFetching || loadingSkipRef.current !== skip)) {
+      loadingSkipRef.current = null;
+    }
+  }, [isFetching, skip]);
+
+  useEffect(() => {
     if (skip === 0 && pendingRefreshRef.current) {
       pendingRefreshRef.current = false;
-      refetch().finally(() => {
-        setIsRefreshing(false);
-      });
+      refetch()
+        .then(result => {
+          if (result.data?.skip === 0) {
+            setAllRecipes(result.data.recipes);
+          }
+        })
+        .finally(() => {
+          isRefreshingRef.current = false;
+          setIsRefreshing(false);
+        });
     }
   }, [skip, refetch]);
 
   const handleLoadMore = useCallback(() => {
-    if (!isFetching && !isError && deduplicatedRecipes.length < total) {
-      setSkip(prev => prev + PAGE_SIZE);
+    if (
+      !isRefreshingRef.current &&
+      loadingSkipRef.current === null &&
+      !isFetching &&
+      !isError &&
+      deduplicatedRecipes.length < total
+    ) {
+      const nextSkip = skip + PAGE_SIZE;
+      loadingSkipRef.current = nextSkip;
+      setSkip(nextSkip);
     }
-  }, [isFetching, isError, deduplicatedRecipes.length, total]);
+  }, [skip, isFetching, isError, deduplicatedRecipes.length, total]);
 
   const handleRefresh = useCallback(async () => {
+    if (isRefreshingRef.current) {
+      return;
+    }
+    isRefreshingRef.current = true;
+    loadingSkipRef.current = null;
     setIsRefreshing(true);
     if (skip === 0) {
       try {
-        await refetch();
+        const result = await refetch();
+        if (result.data?.skip === 0) {
+          setAllRecipes(result.data.recipes);
+        }
       } finally {
+        isRefreshingRef.current = false;
         setIsRefreshing(false);
       }
     } else {

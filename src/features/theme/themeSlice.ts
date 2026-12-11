@@ -1,5 +1,5 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
-import {loadThemeFromStorage, saveThemeToStorage} from '../../shared/theme/themeStorage';
+import {loadThemeFromStorage} from '../../shared/theme/themeStorage';
 
 interface ThemeState {
   mode: 'light' | 'dark';
@@ -15,12 +15,10 @@ const themeSlice = createSlice({
   reducers: {
     setTheme: (state, action: PayloadAction<'light' | 'dark'>) => {
       state.mode = action.payload;
-      saveThemeToStorage(action.payload);
     },
     toggleTheme: state => {
       const newMode = state.mode === 'light' ? 'dark' : 'light';
       state.mode = newMode;
-      saveThemeToStorage(newMode);
     },
   },
 });

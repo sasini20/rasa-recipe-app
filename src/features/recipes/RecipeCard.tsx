@@ -18,6 +18,10 @@ export function RecipeCard({
   onToggleFavourite,
 }: RecipeCardProps) {
   const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
+  const mealType = Array.isArray(recipe.mealType) ? recipe.mealType.join(', ') : recipe.mealType;
+  const summary = [recipe.cuisine, mealType, `${totalTime} min`, `${recipe.servings} servings`]
+    .filter(Boolean)
+    .join(' · ');
   const [imageError, setImageError] = useState(false);
   const {colors: themeColors} = useTheme();
 
@@ -99,6 +103,13 @@ export function RecipeCard({
       <View style={styles.content}>
         <Text style={[styles.name, {color: themeColors.textPrimary}]} numberOfLines={2}>
           {recipe.name}
+        </Text>
+
+        <Text
+          style={[styles.description, {color: themeColors.textSecondary}]}
+          numberOfLines={2}
+        >
+          {summary}
         </Text>
 
         <View style={styles.badgeContainer}>
@@ -223,6 +234,11 @@ const styles = StyleSheet.create({
   name: {
     ...typography.heading,
     lineHeight: 24,
+    marginBottom: spacing.xs,
+  },
+  description: {
+    ...typography.caption,
+    lineHeight: 18,
     marginBottom: spacing.sm,
   },
   badgeContainer: {

@@ -1,13 +1,20 @@
-import {createAsyncThunk, createSlice} from '@reduxjs/toolkit';
+import {createAsyncThunk, createSlice, type PayloadAction} from '@reduxjs/toolkit';
+import type {UnknownAction} from 'redux';
+import type {ThunkAction} from 'redux-thunk';
 import type {RootState} from '../../app/store';
 import * as authApi from './authApi';
 import {clearToken, getToken, saveToken} from './secureToken';
 import {loadProfileOverride, saveProfileOverride} from './profileStorage';
-import type {EditProfileFormData} from './schema';
+import type {
+  EditProfileFormData,
+  LoginFormData,
+  RegisterFormData,
+} from './schema';
 
 type AuthState = {
   user: authApi.AuthUser | null;
   isRestoring: boolean; // true until the startup session check finishes
+  restoreError: string | null;
   isSubmitting: boolean;
   error: string | null;
 };
@@ -15,9 +22,12 @@ type AuthState = {
 const initialState: AuthState = {
   user: null,
   isRestoring: true,
+  restoreError: null,
   isSubmitting: false,
   error: null,
 };
+
+type AuthThunk<ReturnType> = ThunkAction<ReturnType, RootState, unknown, UnknownAction>;
 
 function toMessage(error: unknown): string {
   return error instanceof Error
@@ -30,54 +40,60 @@ function applyProfileOverride(user: authApi.AuthUser): authApi.AuthUser {
   return override ? {...user, ...override} : user;
 }
 
-export const loginUser = createAsyncThunk<
-  authApi.AuthUser,
-  {username: string; password: string},
-  {rejectValue: string}
->('auth/login', async ({username, password}, {rejectWithValue}) => {
-  try {
-    const response = await authApi.login(username, password);
-    await saveToken(response.accessToken);
-    // Keep only the profile in Redux. Tokens never enter the store.
-    return applyProfileOverride({
-      id: response.id,
-      username: response.username,
-      email: response.email,
-      firstName: response.firstName,
-      lastName: response.lastName,
-      image: response.image,
-    });
-  } catch (error) {
-    return rejectWithValue(toMessage(error));
-  }
-});
+export const loginUser = (credentials: LoginFormData): AuthThunk<Promise<void>> =>
+  async dispatch => {
+    dispatch(authSlice.actions.loginStarted());
+    try {
+      const response = await authApi.login(credentials.username, credentials.password);
+      await saveToken(response.accessToken);
+      dispatch(
+        authSlice.actions.loginSucceeded(
+          applyProfileOverride({
+            id: response.id,
+            username: response.username,
+            email: response.email,
+            firstName: response.firstName,
+            lastName: response.lastName,
+            image: response.image,
+          }),
+        ),
+      );
+    } catch (error) {
+      dispatch(authSlice.actions.loginFailed(toMessage(error)));
+    }
+  };
 
-export const registerUser = createAsyncThunk<
+export const registerUser = (input: RegisterFormData): AuthThunk<Promise<void>> =>
+  async dispatch => {
+    dispatch(authSlice.actions.registerStarted());
+    try {
+      await authApi.registerUser(input);
+      dispatch(authSlice.actions.registerSucceeded());
+    } catch (error) {
+      dispatch(authSlice.actions.registerFailed(toMessage(error)));
+      throw error;
+    }
+  };
+
+export const restoreSession = createAsyncThunk<
+  authApi.AuthUser | null,
   void,
-  authApi.RegisterInput,
   {rejectValue: string}
->('auth/register', async (input, {rejectWithValue}) => {
-  try {
-    await authApi.registerUser(input);
-    return undefined;
-  } catch (error) {
-    return rejectWithValue(toMessage(error));
-  }
-});
-
-export const restoreSession = createAsyncThunk<authApi.AuthUser | null>(
+>(
   'auth/restore',
-  async () => {
+  async (_, {rejectWithValue}) => {
     const token = await getToken();
     if (!token) {
       return null;
     }
     try {
       return applyProfileOverride(await authApi.getCurrentUser(token));
-    } catch {
-      // Expired or invalid token: drop it and start signed out.
-      await clearToken();
-      return null;
+    } catch (error) {
+      if (authApi.isUnauthorizedError(error)) {
+        await clearToken();
+        return null;
+      }
+      return rejectWithValue(toMessage(error));
     }
   },
 );
@@ -133,38 +149,44 @@ const authSlice = createSlice({
     clearError(state) {
       state.error = null;
     },
+    loginStarted(state) {
+      state.isSubmitting = true;
+      state.error = null;
+    },
+    loginSucceeded(state, action: PayloadAction<authApi.AuthUser>) {
+      state.isSubmitting = false;
+      state.user = action.payload;
+    },
+    loginFailed(state, action: PayloadAction<string>) {
+      state.isSubmitting = false;
+      state.error = action.payload;
+    },
+    registerStarted(state) {
+      state.isSubmitting = true;
+      state.error = null;
+    },
+    registerSucceeded(state) {
+      state.isSubmitting = false;
+    },
+    registerFailed(state, action: PayloadAction<string>) {
+      state.isSubmitting = false;
+      state.error = action.payload;
+    },
   },
   extraReducers: builder => {
     builder
+      .addCase(restoreSession.pending, state => {
+        state.isRestoring = true;
+        state.restoreError = null;
+      })
       .addCase(restoreSession.fulfilled, (state, action) => {
         state.user = action.payload;
         state.isRestoring = false;
+        state.restoreError = null;
       })
-      .addCase(restoreSession.rejected, state => {
+      .addCase(restoreSession.rejected, (state, action) => {
         state.isRestoring = false;
-      })
-      .addCase(loginUser.pending, state => {
-        state.isSubmitting = true;
-        state.error = null;
-      })
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.isSubmitting = false;
-        state.user = action.payload;
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        state.isSubmitting = false;
-        state.error = action.payload ?? 'Login failed';
-      })
-      .addCase(registerUser.pending, state => {
-        state.isSubmitting = true;
-        state.error = null;
-      })
-      .addCase(registerUser.fulfilled, state => {
-        state.isSubmitting = false;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.isSubmitting = false;
-        state.error = action.payload ?? 'Registration failed';
+        state.restoreError = action.payload ?? action.error.message ?? 'Could not restore session.';
       })
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload.user;
