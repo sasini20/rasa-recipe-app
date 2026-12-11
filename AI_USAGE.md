@@ -16,6 +16,8 @@ The AI tool used was GitHub Copilot in VS Code. Its output was treated as a draf
   AI helped scaffold `themeSlice.ts`, `themeStorage.ts`, `darkColors` in `src/shared/theme/colors.ts`, and the `useTheme()` selector hook.
 - **Jest Unit Testing & Mocking:**
   AI assisted in generating initial test cases for `auth.test.ts`, `favouritesSlice.test.ts`, `themeSlice.test.ts`, and `localizeRecipe.test.ts`, as well as mock stubs in `jest.setup.js`.
+- **Profile & Account Flows:**
+  AI assisted with the typed `ProfileTab`, profile update validation and Redux flow, per-user MMKV display-name overrides, and the password-change form/API request sequence. Passwords remain in the screen's form state and are never dispatched to Redux or persisted.
 - **UI Polish & Accessibility:**
   AI helped iterate on form states, Feather icon use, touch-target sizing, loading/empty/error states, and the editorial `WelcomeScreen`. I reviewed and adjusted the resulting component styles and interactions against the current semantic theme tokens and `MIN_TOUCH_TARGET`.
 
@@ -58,4 +60,4 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
 I reviewed and verified all code submitted for this project and understand every line included in the submission. All AI-assisted and manual changes were verified locally using:
 1. `npx tsc --noEmit` — 0 TypeScript errors
 2. `npm run lint` — 0 ESLint errors or warnings
-3. `npm test -- --watchAll=false` — 5 test suites, 38 passing tests
+3. `npm test -- --watchAll=false` — 5 test suites, 45 passing tests

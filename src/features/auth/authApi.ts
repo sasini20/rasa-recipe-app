@@ -23,7 +23,7 @@ export type RegisterInput = {
 };
 
 type RequestOptions = {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH';
   body?: unknown;
   token?: string;
 };
@@ -58,8 +58,36 @@ export function login(username: string, password: string) {
   });
 }
 
+export async function verifyCredentials(username: string, password: string): Promise<void> {
+  await login(username, password);
+}
+
 export function getCurrentUser(token: string) {
   return request<AuthUser>('/auth/me', {token});
+}
+
+export async function updateProfile(
+  userId: number,
+  profile: Pick<AuthUser, 'firstName' | 'lastName'>,
+  token?: string,
+): Promise<void> {
+  await request<unknown>(`/users/${userId}`, {
+    method: 'PATCH',
+    body: profile,
+    token,
+  });
+}
+
+export async function updatePassword(
+  userId: number,
+  password: string,
+  token: string,
+): Promise<void> {
+  await request<unknown>(`/users/${userId}`, {
+    method: 'PATCH',
+    body: {password},
+    token,
+  });
 }
 
 // DummyJSON simulates registration: it replies as if the user was created

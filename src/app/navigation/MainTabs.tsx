@@ -3,6 +3,7 @@ import {TouchableOpacity, Text, StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {getFocusedRouteNameFromRoute} from '@react-navigation/native';
 import Feather from 'react-native-vector-icons/Feather';
+import {ProfileScreen} from '../../features/auth/ProfileScreen';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
 import {logoutUser, selectUser} from '../../features/auth/authSlice';
 import {toggleTheme} from '../../features/theme/themeSlice';
@@ -56,7 +57,9 @@ function HeaderRight() {
     dispatch(toggleTheme());
   };
 
-  const displayName = user?.firstName || user?.username || 'Chef';
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username
+    : 'Chef';
 
   return (
     <View style={headerStyles.container}>
@@ -98,6 +101,10 @@ function HomeTabIcon({color, size}: {color: string; size: number}) {
 
 function FavouritesTabIcon({color, size}: {color: string; size: number}) {
   return <Feather name="heart" size={size} color={color} />;
+}
+
+function ProfileTabIcon({color, size}: {color: string; size: number}) {
+  return <Feather name="user" size={size} color={color} />;
 }
 
 export function MainTabs() {
@@ -158,6 +165,17 @@ export function MainTabs() {
           headerRight: HeaderRight,
           tabBarLabel: 'Favourites',
           tabBarIcon: FavouritesTabIcon,
+        }}
+      />
+      <Tab.Screen
+        name="ProfileTab"
+        component={ProfileScreen}
+        options={{
+          title: 'Profile',
+          headerShown: true,
+          headerRight: HeaderRight,
+          tabBarLabel: 'Profile',
+          tabBarIcon: ProfileTabIcon,
         }}
       />
     </Tab.Navigator>

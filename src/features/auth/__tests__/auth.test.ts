@@ -1,14 +1,82 @@
 import {configureStore} from '@reduxjs/toolkit';
-import authReducer, {clearError, loginUser, registerUser, logoutUser, restoreSession} from '../authSlice';
-import {loginSchema, registerSchema} from '../schema';
+import authReducer, {
+  clearError,
+  loginUser,
+  logoutUser,
+  registerUser,
+  restoreSession,
+  updateProfile,
+} from '../authSlice';
+import {
+  changePasswordSchema,
+  editProfileSchema,
+  loginSchema,
+  registerSchema,
+} from '../schema';
 import * as authApi from '../authApi';
 import * as secureToken from '../secureToken';
+import * as profileStorage from '../profileStorage';
+import favouritesReducer from '../../favourites/favouritesSlice';
+import themeReducer from '../../theme/themeSlice';
+import {recipesApi} from '../../recipes/recipesApi';
 
 // Mock authApi
 jest.mock('../authApi');
 jest.mock('../secureToken');
+jest.mock('../profileStorage');
 
 describe('auth validation schemas', () => {
+  describe('editProfileSchema', () => {
+    it('trims valid names before saving', () => {
+      const result = editProfileSchema.safeParse({
+        firstName: '  Ada ',
+        lastName: ' Lovelace  ',
+      });
+
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual({firstName: 'Ada', lastName: 'Lovelace'});
+      }
+    });
+
+    it('rejects blank and excessively long names', () => {
+      expect(editProfileSchema.safeParse({firstName: '   ', lastName: 'Lovelace'}).success).toBe(
+        false,
+      );
+      expect(
+        editProfileSchema.safeParse({firstName: 'A'.repeat(41), lastName: 'Lovelace'}).success,
+      ).toBe(false);
+    });
+  });
+
+  describe('changePasswordSchema', () => {
+    const validPasswordChange = {
+      currentPassword: 'current-password',
+      newPassword: 'new-password-123',
+      confirmNewPassword: 'new-password-123',
+    };
+
+    it('accepts a different matching password', () => {
+      expect(changePasswordSchema.safeParse(validPasswordChange).success).toBe(true);
+    });
+
+    it('rejects a password that matches the current password or confirmation', () => {
+      expect(
+        changePasswordSchema.safeParse({
+          ...validPasswordChange,
+          newPassword: validPasswordChange.currentPassword,
+          confirmNewPassword: validPasswordChange.currentPassword,
+        }).success,
+      ).toBe(false);
+      expect(
+        changePasswordSchema.safeParse({
+          ...validPasswordChange,
+          confirmNewPassword: 'different-password',
+        }).success,
+      ).toBe(false);
+    });
+  });
+
   describe('loginSchema', () => {
     it('should pass with valid login data', () => {
       const validData = {
@@ -146,6 +214,8 @@ describe('auth validation schemas', () => {
 describe('authSlice', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (profileStorage.loadProfileOverride as jest.Mock).mockReturnValue(null);
+    (profileStorage.saveProfileOverride as jest.Mock).mockImplementation(() => undefined);
   });
 
   const mockAuthUser = {
@@ -201,6 +271,26 @@ describe('authSlice', () => {
     expect(state.isRestoring).toBe(false);
   });
 
+  it('should restore the locally saved profile name with the secure session', async () => {
+    (secureToken.getToken as jest.Mock).mockResolvedValue('test-token');
+    (authApi.getCurrentUser as jest.Mock).mockResolvedValue(mockAuthUser);
+    (profileStorage.loadProfileOverride as jest.Mock).mockReturnValue({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
+
+    const store = configureStore({
+      reducer: {auth: authReducer},
+    });
+
+    await store.dispatch(restoreSession());
+
+    expect(store.getState().auth.user).toMatchObject({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
+  });
+
   it('should handle restoreSession with no token', async () => {
     (secureToken.getToken as jest.Mock).mockResolvedValue(null);
     
@@ -244,6 +334,75 @@ describe('authSlice', () => {
     expect(state.isSubmitting).toBe(false);
     expect(state.user).toEqual(mockAuthUser);
     expect(secureToken.saveToken).toHaveBeenCalledWith('test-token');
+  });
+
+  it('should update the signed-in profile without adding password data to auth state', () => {
+    const updatedUser = {...mockAuthUser, firstName: 'Ada', lastName: 'Lovelace'};
+    const store = configureStore({
+      reducer: {auth: authReducer},
+      preloadedState: {
+        auth: {
+          user: mockAuthUser,
+          isRestoring: false,
+          isSubmitting: false,
+          error: null,
+        },
+      },
+    });
+
+    store.dispatch(
+      updateProfile.fulfilled(
+        {user: updatedUser, serverUpdated: true, serverError: null},
+        'profile-update-test',
+        {firstName: 'Ada', lastName: 'Lovelace'},
+      ),
+    );
+
+    const state = store.getState().auth;
+    expect(state.user).toEqual(updatedUser);
+    expect(state).not.toHaveProperty('currentPassword');
+    expect(state).not.toHaveProperty('newPassword');
+  });
+
+  it('should save profile overrides locally when the demo API is unavailable', async () => {
+    (secureToken.getToken as jest.Mock).mockResolvedValue('test-token');
+    (authApi.updateProfile as jest.Mock).mockRejectedValue(new Error('Network unavailable'));
+    (profileStorage.saveProfileOverride as jest.Mock).mockImplementation(() => undefined);
+    const store = configureStore({
+      reducer: {
+        auth: authReducer,
+        favourites: favouritesReducer,
+        theme: themeReducer,
+        [recipesApi.reducerPath]: recipesApi.reducer,
+      },
+      middleware: getDefaultMiddleware => getDefaultMiddleware().concat(recipesApi.middleware),
+      preloadedState: {
+        auth: {
+          user: mockAuthUser,
+          isRestoring: false,
+          isSubmitting: false,
+          error: null,
+        },
+      },
+    });
+
+    const result = await store.dispatch(
+      updateProfile({firstName: 'Ada', lastName: 'Lovelace'}),
+    );
+
+    expect(updateProfile.fulfilled.match(result)).toBe(true);
+    if (updateProfile.fulfilled.match(result)) {
+      expect(result.payload.serverUpdated).toBe(false);
+      expect(result.payload.serverError).toBe('Network unavailable');
+    }
+    expect(profileStorage.saveProfileOverride).toHaveBeenCalledWith(1, {
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
+    expect(store.getState().auth.user).toMatchObject({
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    });
   });
 
   it('should handle loginUser rejected', async () => {

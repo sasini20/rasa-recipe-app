@@ -75,7 +75,7 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
   - Auth access tokens stored strictly in OS-level secure storage via `react-native-keychain` (`src/features/auth/secureToken.ts`), restored automatically on startup (`restoreSession`), and wiped on logout (`clearToken`).
   - Logout removes the Keychain token and clears the authenticated user from Redux. The signed-in user's name appears in the main header badge (`MainTabs`) and the `HomeScreen` welcome banner.
 - **Typed Navigation Architecture:**
-  - `RootNavigator` switches between `AuthNavigator` (`Welcome`, `Login`, `Register`) and `MainTabs` (`HomeTab`, `FavouritesTab`), with `HomeStackNavigator` (`HomeList` -> `Details`) using strict TypeScript route params in `src/app/navigation/types.ts`.
+  - `RootNavigator` switches between `AuthNavigator` (`Welcome`, `Login`, `Register`) and `MainTabs` (`HomeTab`, `FavouritesTab`, `ProfileTab`), with `HomeStackNavigator` (`HomeList` -> `Details`) using strict TypeScript route params in `src/app/navigation/types.ts`.
 - **Infinite Scroll Recipe Feed (`HomeScreen`):**
   - Paginated `useGetRecipesQuery({ limit: 10, skip })` with loading, error (+ Retry button), empty (+ Refresh button), inline pagination error retry, `"Loading more recipes..."` footer indicator, `"You've reached the end of the menu"` completion indicator, and `RefreshControl` pull-to-refresh.
   - Appends only the response for the active `skip`, removes duplicate recipe IDs, and preserves the visible list while a pull-to-refresh resets pagination.
@@ -86,6 +86,11 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
 - **Favourites & Offline Persistence (`FavouritesScreen` & `RecipeCard`):**
   - Add/remove favourites from **both** `RecipeCard` (on Home and Favourites) and `DetailsScreen`.
   - Persists favourites across app restarts via `react-native-mmkv`, with an attractive empty state featuring an **Explore Recipes** action button.
+- **Profile & Account Security (`ProfileScreen`):**
+  - Shows account initials, full name, username, email when available, a member badge, saved-favourites count, and current theme.
+  - First and last names are validated with `react-hook-form` + `zod`, sent to DummyJSON's `PATCH /users/{id}`, and stored as a per-user MMKV override so the display updates immediately and survives app restarts.
+  - The password form validates current/new/confirmation values, checks the active Keychain session and current credentials, then requests a demo API update. Password values stay in the local form/API request and are never stored in Redux or MMKV; the UI explains DummyJSON's non-persistent mutation behavior.
+  - Provides 48dp theme, favourites, and logout controls. Logout clears the Keychain token and authenticated Redux user.
 - **Light & Dark Mode + Mobile Accessibility:**
   - `themeSlice` + `themeStorage` (MMKV) + `useTheme()` hook across all screens, navigators, and shared components.
   - Feather icons and touch targets of at least `48dp x 48dp` (`MIN_TOUCH_TARGET = 48`).
@@ -103,18 +108,20 @@ src/
 │   └── navigation/
 │       ├── AuthNavigator.tsx       # Welcome, Login & Register stack
 │       ├── HomeStackNavigator.tsx  # HomeList -> Details stack
-│       ├── MainTabs.tsx            # Bottom tabs (Home, Favourites) + header controls
+│       ├── MainTabs.tsx            # Bottom tabs (Home, Favourites, Profile) + header controls
 │       ├── RootNavigator.tsx       # Session restoration & Auth/Main switch
 │       └── types.ts                # Strict React Navigation ParamLists
 ├── features/
 │   ├── auth/
 │   │   ├── __tests__/auth.test.ts  # Zod schema & authSlice unit tests
-│   │   ├── authApi.ts              # DummyJSON /auth/login, /auth/me, /users/add
-│   │   ├── authSlice.ts            # Login, register, restoreSession, logout thunks
+│   │   ├── authApi.ts              # DummyJSON auth, user update and registration requests
+│   │   ├── authSlice.ts            # Login, register, profile update, restore, logout
 │   │   ├── LoginScreen.tsx         # Sign-in screen with Zod validation
+│   │   ├── ProfileScreen.tsx       # Profile, name editing, password flow and shortcuts
 │   │   ├── RegisterScreen.tsx      # Registration screen with Zod validation
 │   │   ├── WelcomeScreen.tsx       # Borderless editorial welcome screen
-│   │   ├── schema.ts               # Zod login & register schemas
+│   │   ├── profileStorage.ts       # Per-user MMKV display-name overrides
+│   │   ├── schema.ts               # Zod login, register, profile and password schemas
 │   │   └── secureToken.ts          # react-native-keychain token persistence
 │   ├── favourites/
 │   │   ├── __tests__/favouritesSlice.test.ts
@@ -156,14 +163,14 @@ src/
 | **Remote Server State & Caching** | Redux Toolkit + RTK Query (`recipesApi`) | Paginated `/recipes` fetching, `/recipes/{id}` caching, `transformResponse` localization, loading/error states |
 | **Client UI & Domain State** | Redux Toolkit Slices (`authSlice`, `favouritesSlice`, `themeSlice`) | Authenticated user profile, saved favourites list, active Light/Dark theme mode |
 | **Sensitive Token Persistence** | `react-native-keychain` | Stores JWT access token exclusively in Android Keystore / iOS Keychain; never stored in Redux or MMKV |
-| **Fast Offline Persistence** | `react-native-mmkv` | Synchronous local persistence for saved favourites (`@ceylon_spice/favourites`) and theme mode (`@ceylon_spice/theme`) |
+| **Fast Offline Persistence** | `react-native-mmkv` | Synchronous local persistence for saved favourites (`@ceylon_spice/favourites`), theme mode (`@ceylon_spice/theme`), and display-name overrides (`@ceylon_spice/profile_override_<id>`); never password values |
 
 ---
 
 ## Key Decisions
 
 1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, append unseen IDs, and keep the current list visible during refresh; this avoids stale-page races and duplicate cards.
-2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. I use MMKV only for non-sensitive favourites and theme preference, because those values need fast local persistence but do not require credential-grade storage.
+2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. I use MMKV only for non-sensitive favourites, theme preference, and profile display-name overrides, because those values need fast local persistence but do not require credential-grade storage. Password form values never enter Redux or MMKV.
 3. **Feature-based structure:** I group code by product area (`auth`, `recipes`, `favourites`, and `theme`) so each domain's screens, API/state logic, storage, and tests are easy to find. I keep application wiring and typed navigation in `src/app/`, and reusable theme/API pieces in `src/shared/`.
 4. **Semantic themes and editorial welcome:** I centralize colors, spacing, typography, radii, and the `MIN_TOUCH_TARGET = 48` requirement in `src/shared/theme/` and consume semantic color roles through `useTheme()`. I kept the `WelcomeScreen` borderless and editorial, and use one full-screen wash per theme so the dark background stays smooth without stacked overlay seams.
 
@@ -173,8 +180,8 @@ src/
 
 Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`react-native-mmkv`, `react-native-keychain`, `react-native-vector-icons/Feather`, `react-native-safe-area-context`) mocked in `jest.setup.js`:
 
-- **5 Test Suites Passed / 38 Tests Passed:**
-  - `src/features/auth/__tests__/auth.test.ts` — Zod `loginSchema` & `registerSchema` validation + `authSlice` async thunks (`loginUser`, `registerUser`, `restoreSession`, `logoutUser`, `clearError`)
+- **5 Test Suites Passed / 45 Tests Passed:**
+  - `src/features/auth/__tests__/auth.test.ts` — Zod login, registration, profile and password validation; profile override persistence, auth thunks, and profile reducer behavior
   - `src/features/favourites/__tests__/favouritesSlice.test.ts` — `toggleFavourite`, `removeFavourite`, and MMKV persistence sync
   - `src/features/theme/__tests__/themeSlice.test.ts` — `toggleTheme`, `setTheme`, and MMKV persistence sync
   - `src/features/recipes/__tests__/localizeRecipe.test.ts` — Curated recipe overrides for IDs 1–10 and pass-through for IDs outside 1–10
@@ -190,6 +197,7 @@ Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`r
 | **Home** | ![Home](docs/screenshots/home.png) | Personalized welcome banner and recipe cards with quick-favourite heart toggles |
 | **Details** | ![Details](docs/screenshots/details.png) | Hero image, quick-stats bar, ingredients, and numbered cooking steps |
 | **Favourites** | ![Favourites](docs/screenshots/favourites.png) | Offline-persisted favourites list with quick-remove and empty-state CTA |
+| **Profile** | `docs/screenshots/profile.png` (to be captured) | Account overview, profile editing, security flow and quick controls |
 | **Infinite Scroll** | ![Infinite Scroll](docs/screenshots/infinite-scroll.png) | Paginated feed loading-more footer and end-of-menu state |
 | **Dark Mode** | ![Dark Mode](docs/screenshots/dark-mode.png) | Full Dark Mode palette across feeds, forms, and recipe details |
 | **Welcome** | `docs/screenshots/welcome.png` (to be captured) | Borderless editorial welcome screen and theme toggle |
