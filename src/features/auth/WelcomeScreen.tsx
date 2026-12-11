@@ -1,208 +1,343 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {
+  ImageBackground,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Feather from 'react-native-vector-icons/Feather';
 import type {AuthStackScreenProps} from '../../app/navigation/types';
-import {AppButton} from '../../shared/components/AppButton';
 import {MIN_TOUCH_TARGET, radius, spacing, typography, useTheme} from '../../shared/theme';
+import {useAppDispatch} from '../../app/hooks';
+import {toggleTheme} from '../../features/theme/themeSlice';
 
 export function WelcomeScreen({navigation}: AuthStackScreenProps<'Welcome'>) {
-  const {colors: themeColors} = useTheme();
+  const {mode, colors: themeColors} = useTheme();
+  const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
+  const isDark = mode === 'dark';
+
+  const handleToggleTheme = () => {
+    dispatch(toggleTheme());
+  };
+
+  const backgroundImageSource = require('../../assets/welcome-bg.png');
 
   return (
-    <View style={[styles.container, {backgroundColor: themeColors.background}]}>
-      <View style={styles.content}>
-        <View
-          style={[
-            styles.heroCard,
-            {
-              backgroundColor: themeColors.surfaceElevated,
-              borderColor: themeColors.border,
-            },
-          ]}
-        >
-          <View style={styles.emblem}>
-            <View style={[styles.emblemHalo, {backgroundColor: themeColors.badgeBg}]} />
-            <View
-              style={[
-                styles.emblemDisc,
-                {
-                  backgroundColor: themeColors.surface,
-                  borderColor: themeColors.border,
-                },
-              ]}
-            >
-              <Feather name="coffee" size={38} color={themeColors.primary} />
-            </View>
-            <View
-              style={[styles.emblemSpark, styles.sparkTop, {backgroundColor: themeColors.primary}]}
-            />
-            <View
-              style={[
-                styles.emblemSpark,
-                styles.sparkBottom,
-                {backgroundColor: themeColors.border},
-              ]}
-            />
-          </View>
-          <Text style={[styles.brand, {color: themeColors.textPrimary}]}>Ceylon Spice</Text>
-          <Text style={[styles.tagline, {color: themeColors.textSecondary}]}>
-            A little inspiration for every meal.
-          </Text>
+    <ImageBackground
+      source={backgroundImageSource}
+      style={styles.container}
+      resizeMode="cover"
+      onError={() => {
+        // Silently handle image load errors - fallback to solid background
+      }}>
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          isDark ? styles.washDark : styles.washLight,
+        ]}
+      />
 
-          <View style={styles.highlights}>
-            <View style={styles.highlightRow}>
-              <View style={[styles.highlightIcon, {backgroundColor: themeColors.badgeBg}]}>
-                <Feather name="globe" size={15} color={themeColors.primary} />
-              </View>
-              <Text style={[styles.highlightText, {color: themeColors.textPrimary}]}>
-                Sri Lankan favourites & global flavours
-              </Text>
-            </View>
-            <View style={styles.highlightRow}>
-              <View style={[styles.highlightIcon, {backgroundColor: themeColors.badgeBg}]}>
-                <Feather name="heart" size={15} color={themeColors.primary} />
-              </View>
-              <Text style={[styles.highlightText, {color: themeColors.textPrimary}]}>
-                Keep your favourite recipes offline
-              </Text>
-            </View>
-            <View style={styles.highlightRow}>
-              <View style={[styles.highlightIcon, {backgroundColor: themeColors.badgeBg}]}>
-                <Feather name="moon" size={15} color={themeColors.primary} />
-              </View>
-              <Text style={[styles.highlightText, {color: themeColors.textPrimary}]}>
-                Make it yours with Dark Mode
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.actions}>
-          <AppButton
-            label="Get Started"
-            accessibilityLabel="Get started and sign in"
-            onPress={() => navigation.navigate('Login')}
-          />
+      <View
+        style={[
+          styles.contentLayout,
+          {paddingBottom: Math.max(insets.bottom, 14)},
+        ]}>
+        {/* Minimal Top-Right Theme Toggle */}
+        <View style={[styles.topBar, {paddingTop: insets.top + spacing.sm}]}>
           <TouchableOpacity
             style={[
-              styles.secondaryButton,
-              {
-                backgroundColor: themeColors.surface,
-                borderColor: themeColors.border,
-              },
+              styles.themeToggle,
+              isDark ? styles.themeToggleDark : styles.themeToggleLight,
+              {borderColor: themeColors.border},
             ]}
-            onPress={() => navigation.navigate('Register')}
-            activeOpacity={0.75}
+            onPress={handleToggleTheme}
+            hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
+            activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="Create an account"
-          >
-            <Text style={[styles.secondaryButtonText, {color: themeColors.primary}]}>
-              Create an Account
-            </Text>
+            accessibilityLabel={`Switch to ${isDark ? 'light' : 'dark'} mode`}>
+            <Feather
+              name={isDark ? 'sun' : 'moon'}
+              size={20}
+              color={themeColors.primary}
+            />
           </TouchableOpacity>
         </View>
+
+        {/* Centered Editorial Brand & Hero Stack in Open Middle Canvas */}
+        <View style={styles.heroSection}>
+          {/* Wordmark + Tagline */}
+          <View style={styles.brandBlock}>
+            <Text style={[styles.brandWordmark, {color: themeColors.textPrimary}]}>
+              Ceylon <Text style={{color: themeColors.primary}}>Spice</Text>
+            </Text>
+            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+              COOK · SAVOUR · SHARE
+            </Text>
+          </View>
+
+          {/* Main Headline */}
+          <Text style={[styles.headline, {color: themeColors.textPrimary}]}>
+            Discover Flavours Worth Savouring
+          </Text>
+
+          {/* Concise Subtitle */}
+          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>
+            Explore authentic Sri Lankan &amp; global recipes, save favourites, and cook anytime.
+          </Text>
+
+          {/* Compact Single-Line Feature Row */}
+          <View
+            style={[
+              styles.featureRow,
+              isDark ? styles.featureRowDark : styles.featureRowLight,
+              {borderColor: themeColors.border},
+            ]}>
+            <View style={styles.featureItem}>
+              <Feather name="globe" size={12} color={themeColors.primary} />
+              <Text style={[styles.featureText, {color: themeColors.textPrimary}]} numberOfLines={1}>
+                Sri Lankan
+              </Text>
+            </View>
+            <Text style={[styles.featureDot, {color: themeColors.textSecondary}]}>•</Text>
+            <View style={styles.featureItem}>
+              <Feather name="clock" size={12} color={themeColors.primary} />
+              <Text style={[styles.featureText, {color: themeColors.textPrimary}]} numberOfLines={1}>
+                Quick {'<'} 30m
+              </Text>
+            </View>
+            <Text style={[styles.featureDot, {color: themeColors.textSecondary}]}>•</Text>
+            <View style={styles.featureItem}>
+              <Feather name="heart" size={12} color={themeColors.primary} />
+              <Text style={[styles.featureText, {color: themeColors.textPrimary}]} numberOfLines={1}>
+                Offline Ready
+              </Text>
+            </View>
+          </View>
+
+          {/* Cohesive Tactile Button Pair Above Clay Pots */}
+          <View style={styles.actions}>
+            <TouchableOpacity
+              style={[
+                styles.primaryButton,
+                {
+                  backgroundColor: themeColors.primary,
+                  shadowColor: themeColors.primary,
+                },
+              ]}
+              onPress={() => navigation.navigate('Login')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Get started and sign in">
+              <Text style={[styles.primaryButtonText, {color: themeColors.onPrimary}]}>
+                Get Started
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.secondaryButton,
+                isDark ? styles.secondaryButtonDark : styles.secondaryButtonLight,
+                {borderColor: themeColors.border},
+              ]}
+              onPress={() => navigation.navigate('Register')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Create an account">
+              <Text style={[styles.secondaryButtonText, {color: themeColors.textPrimary}]}>
+                Create an Account
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Subtle Bottom Micro-Tagline */}
+        <View style={styles.footer}>
+          <View
+            style={[
+              styles.footerPill,
+              isDark ? styles.footerPillDark : styles.footerPillLight,
+              {borderColor: themeColors.border},
+            ]}>
+            <Text style={[styles.footerText, {color: themeColors.textSecondary}]}>
+              Fresh spices, timeless traditions
+            </Text>
+          </View>
+        </View>
       </View>
-    </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    padding: spacing.lg,
   },
-  content: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
+  washLight: {
+    backgroundColor: 'rgba(255, 249, 245, 0.22)',
   },
-  heroCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    alignItems: 'center',
+  washDark: {
+    backgroundColor: 'rgba(14, 11, 10, 0.52)',
+  },
+  contentLayout: {
+    flex: 1,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
   },
-  emblem: {
-    width: 96,
-    height: 96,
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
   },
-  emblemHalo: {
-    position: 'absolute',
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-  },
-  emblemDisc: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+  themeToggle: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: MIN_TOUCH_TARGET / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },
-  emblemSpark: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
+  themeToggleLight: {
+    backgroundColor: 'rgba(255, 251, 247, 0.8)',
   },
-  sparkTop: {
-    top: 8,
-    right: 12,
+  themeToggleDark: {
+    backgroundColor: 'rgba(24, 19, 17, 0.78)',
   },
-  sparkBottom: {
-    bottom: 8,
-    left: 12,
+  heroSection: {
+    marginTop: spacing.xs,
+    alignItems: 'center',
+    gap: 10,
   },
-  brand: {
+  brandBlock: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: 2,
+  },
+  brandWordmark: {
     ...typography.title,
     fontSize: 28,
-    marginBottom: spacing.xs,
-  },
-  tagline: {
-    ...typography.body,
+    lineHeight: 34,
+    fontWeight: '800',
+    letterSpacing: -0.3,
     textAlign: 'center',
-    marginBottom: spacing.lg,
   },
-  highlights: {
-    alignSelf: 'stretch',
-    gap: spacing.sm,
+  brandTagline: {
+    ...typography.caption,
+    fontSize: 11.5,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    textAlign: 'center',
   },
-  highlightRow: {
+  headline: {
+    ...typography.title,
+    fontSize: 26,
+    lineHeight: 32,
+    marginTop: 24,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  subtitle: {
+    ...typography.body,
+    fontSize: 14,
+    lineHeight: 20,
+    maxWidth: 310,
+    textAlign: 'center',
+  },
+  featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-  },
-  highlightIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: radius.lg,
+    borderWidth: 1,
   },
-  highlightText: {
+  featureRowLight: {
+    backgroundColor: 'rgba(255, 251, 247, 0.7)',
+  },
+  featureRowDark: {
+    backgroundColor: 'rgba(24, 19, 17, 0.72)',
+  },
+  featureItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  featureText: {
     ...typography.caption,
-    flex: 1,
+    fontSize: 12,
     fontWeight: '600',
   },
-  actions: {
-    gap: spacing.sm,
-    marginTop: spacing.lg,
+  featureDot: {
+    fontSize: 12,
+    fontWeight: '700',
+    opacity: 0.7,
   },
-  secondaryButton: {
+  actions: {
+    width: '100%',
+    gap: 10,
+    marginTop: spacing.xs,
+  },
+  primaryButton: {
+    width: '100%',
+    height: 50,
     minHeight: MIN_TOUCH_TARGET,
-    borderRadius: radius.md,
-    borderWidth: 1,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowOffset: {width: 0, height: 6},
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  primaryButtonText: {
+    ...typography.body,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    width: '100%',
+    height: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonLight: {
+    backgroundColor: 'rgba(255, 251, 247, 0.72)',
+  },
+  secondaryButtonDark: {
+    backgroundColor: 'rgba(24, 19, 17, 0.78)',
   },
   secondaryButtonText: {
     ...typography.body,
     fontWeight: '700',
+  },
+  footer: {
+    marginTop: 'auto',
+    alignItems: 'center',
+  },
+  footerPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: radius.lg,
+  },
+  footerPillLight: {
+    backgroundColor: 'rgba(255, 251, 247, 0.72)',
+  },
+  footerPillDark: {
+    backgroundColor: 'rgba(24, 19, 17, 0.72)',
+    borderWidth: 1,
+  },
+  footerText: {
+    ...typography.caption,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+    textAlign: 'center',
   },
 });

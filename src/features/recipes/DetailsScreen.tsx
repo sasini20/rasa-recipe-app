@@ -120,7 +120,7 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
           ]}
         >
           <View style={[styles.heroBadgeIcon, {backgroundColor: themeColors.badgeBg}]}>
-            <Feather name="coffee" size={16} color={themeColors.primary} />
+            <Feather name="award" size={16} color={themeColors.primary} />
           </View>
           <Text style={[styles.heroBadgeText, {color: themeColors.textPrimary}]}>
             A recipe worth sharing
@@ -274,7 +274,18 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
         </View>
 
         <TouchableOpacity
-          style={[styles.saveButton, {backgroundColor: themeColors.primary}]}
+          style={[
+            styles.saveButton,
+            isFavourite
+              ? {backgroundColor: themeColors.primary}
+              : [
+                  styles.saveButtonUnselected,
+                  {
+                    backgroundColor: themeColors.surface,
+                    borderColor: themeColors.primary,
+                  },
+                ],
+          ]}
           onPress={() => dispatch(toggleFavourite(recipe))}
           activeOpacity={0.82}
           accessibilityRole="button"
@@ -282,8 +293,17 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
             isFavourite ? 'Remove recipe from favourites' : 'Save recipe to favourites'
           }
         >
-          <Feather name="heart" size={18} color={themeColors.onPrimary} />
-          <Text style={[styles.saveButtonText, {color: themeColors.onPrimary}]}>
+          <Feather
+            name="heart"
+            size={18}
+            color={isFavourite ? themeColors.onPrimary : themeColors.primary}
+          />
+          <Text
+            style={[
+              styles.saveButtonText,
+              {color: isFavourite ? themeColors.onPrimary : themeColors.primary},
+            ]}
+          >
             {isFavourite ? 'Saved to Favourites' : 'Save to Favourites'}
           </Text>
         </TouchableOpacity>
@@ -598,6 +618,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radius.md,
     marginBottom: spacing.lg,
+  },
+  saveButtonUnselected: {
+    borderWidth: 1.5,
   },
   saveButtonText: {
     ...typography.body,

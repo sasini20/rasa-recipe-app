@@ -16,7 +16,9 @@ Ceylon Spice pairs curated Sri Lankan, South Indian, and Italian dishes with int
 The app integrates with the public **[DummyJSON](https://dummyjson.com)** REST API (`/auth/login`, `/auth/me`, `/users/add`, `/recipes`, and `/recipes/{id}`) because:
 1. **End-to-end auth + domain support in one API:** DummyJSON provides real JWT login and token verification endpoints (`/auth/login`, `/auth/me`) alongside rich recipe payloads (ingredients, step arrays, prep/cook times, calories, ratings, and images) without requiring custom backend hosting.
 2. **Native `limit` / `skip` pagination:** `/recipes?limit={limit}&skip={skip}` returns `{ recipes, total, skip, limit }`, directly supporting the Infinite Scroll twist and end-of-list detection.
-3. **Sri Lankan localization layer:** Through `localizeRecipe.ts` inside RTK Query's `transformResponse`, recipe IDs `1–10` are seamlessly localized to Sri Lankan and signature regional dishes (e.g., *Sri Lankan Spicy Chicken Curry*, *Sri Lankan Chicken Biryani*, *Tempered Dhal Curry*, *Pol Roti*, *Vegetable & Egg Kottu*) while IDs `11+` stream international recipes directly from DummyJSON.
+3. **Sri Lankan localization layer:** `localizeRecipe.ts` runs in RTK Query's `transformResponse`. It replaces DummyJSON records for IDs `1–10` with curated dishes, including Sri Lankan recipes (such as *Spicy Chicken Curry*, *Tempered Dhal Curry*, *Pol Roti*, and *Vegetable & Egg Kottu*) alongside South Indian and Italian dishes. Other recipe IDs pass through from DummyJSON unchanged, so the feed remains broad while featuring local cuisine.
+
+DummyJSON also provides the demo login and `/auth/me` session verification endpoints. Its `/users/add` registration endpoint is simulated and does not persist newly registered accounts.
 
 ---
 
@@ -66,16 +68,18 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
 
 ---
 
-## Core Features Implemented
+## Core Features & Bonus Features
 
 - **Authentication & Persistent Session:**
   - `LoginScreen` and `RegisterScreen` built with `react-hook-form`, `@hookform/resolvers/zod`, and `zod` schemas with inline validation errors, focus/error input borders, and password visibility toggle.
   - Auth access tokens stored strictly in OS-level secure storage via `react-native-keychain` (`src/features/auth/secureToken.ts`), restored automatically on startup (`restoreSession`), and wiped on logout (`clearToken`).
-  - Logged-in user's name displayed in both the main header badge (`MainTabs`) and the `HomeScreen` welcome banner.
+  - Logout removes the Keychain token and clears the authenticated user from Redux. The signed-in user's name appears in the main header badge (`MainTabs`) and the `HomeScreen` welcome banner.
 - **Typed Navigation Architecture:**
-  - `RootNavigator` switches cleanly between `AuthNavigator` (`Login`, `Register`) and `MainTabs` (`HomeTab`, `FavouritesTab`), with `HomeStackNavigator` (`HomeList` -> `Details`) using strict TypeScript route param definitions in `src/app/navigation/types.ts`.
+  - `RootNavigator` switches between `AuthNavigator` (`Welcome`, `Login`, `Register`) and `MainTabs` (`HomeTab`, `FavouritesTab`), with `HomeStackNavigator` (`HomeList` -> `Details`) using strict TypeScript route params in `src/app/navigation/types.ts`.
 - **Infinite Scroll Recipe Feed (`HomeScreen`):**
   - Paginated `useGetRecipesQuery({ limit: 10, skip })` with loading, error (+ Retry button), empty (+ Refresh button), inline pagination error retry, `"Loading more recipes..."` footer indicator, `"You've reached the end of the menu"` completion indicator, and `RefreshControl` pull-to-refresh.
+  - Appends only the response for the active `skip`, removes duplicate recipe IDs, and preserves the visible list while a pull-to-refresh resets pagination.
+  - Bonus local filters include **Sri Lankan**, **Quick (< 30m)**, and **Top Rated**, with an empty state when no recipes match the selected filter.
 - **Recipe Details (`DetailsScreen`):**
   - Receives only `{ recipeId: number }` via route params and fetches full recipe data independently via `useGetRecipeByIdQuery(recipeId)`.
   - Displays hero image, cuisine/difficulty/meal-type badges, quick-stats cards (Total Time, Servings, Calories, Rating), ingredients list, numbered instructions, and a favourite toggle.
@@ -84,7 +88,8 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
   - Persists favourites across app restarts via `react-native-mmkv`, with an attractive empty state featuring an **Explore Recipes** action button.
 - **Light & Dark Mode + Mobile Accessibility:**
   - `themeSlice` + `themeStorage` (MMKV) + `useTheme()` hook across all screens, navigators, and shared components.
-  - 100% `react-native-vector-icons/Feather` icons and `>= 48dp x 48dp` interactive touch targets (`MIN_TOUCH_TARGET = 48`).
+  - Feather icons and touch targets of at least `48dp x 48dp` (`MIN_TOUCH_TARGET = 48`).
+  - The `WelcomeScreen` uses a borderless editorial layout, with semantic theme colors and one full-screen atmospheric wash per mode rather than a card or layered dark-mode bands.
 
 ---
 
@@ -96,7 +101,7 @@ src/
 │   ├── hooks.ts                    # Typed useAppDispatch & useAppSelector hooks
 │   ├── store.ts                    # Redux store + RTK Query middleware
 │   └── navigation/
-│       ├── AuthNavigator.tsx       # Login & Register stack
+│       ├── AuthNavigator.tsx       # Welcome, Login & Register stack
 │       ├── HomeStackNavigator.tsx  # HomeList -> Details stack
 │       ├── MainTabs.tsx            # Bottom tabs (Home, Favourites) + header controls
 │       ├── RootNavigator.tsx       # Session restoration & Auth/Main switch
@@ -108,6 +113,7 @@ src/
 │   │   ├── authSlice.ts            # Login, register, restoreSession, logout thunks
 │   │   ├── LoginScreen.tsx         # Sign-in screen with Zod validation
 │   │   ├── RegisterScreen.tsx      # Registration screen with Zod validation
+│   │   ├── WelcomeScreen.tsx       # Borderless editorial welcome screen
 │   │   ├── schema.ts               # Zod login & register schemas
 │   │   └── secureToken.ts          # react-native-keychain token persistence
 │   ├── favourites/
@@ -156,14 +162,10 @@ src/
 
 ## Key Decisions
 
-1. **RTK Query Pagination & Deduplication Strategy:**
-   Rather than storing all server recipes in a manual Redux slice with custom `fetch` thunks, `recipesApi` handles network requests, request deduplication, and per-recipe detail caching (`getRecipeById`) out of the box. In `HomeScreen.tsx`, incremental `skip` offsets (`PAGE_SIZE = 10`) are merged only when `data.skip === skip` and filtered through a `Set<number>` of seen IDs. This prevents stale-page race conditions during rapid scrolling and guarantees zero duplicate cards across pagination and pull-to-refresh.
-2. **Strict Keychain vs. MMKV Security Separation:**
-   Authentication access tokens are sensitive credentials and are written solely to `react-native-keychain` via `secureToken.ts`, backed by Android Keystore / iOS Keychain. Non-sensitive user preferences (Dark Mode) and saved recipe bookmarks (`favouritesSlice`) use `react-native-mmkv` for instant synchronous startup reads without exposing auth secrets in plaintext key-value storage or Redux state.
-3. **Feature-Based Folder Organization:**
-   Code is grouped by domain (`auth`, `recipes`, `favourites`, `theme`) rather than by file type (`screens/`, `reducers/`). Co-locating each feature's API client, slice, storage adapter, screens, and unit tests keeps dependencies explicit and makes `src/app/` (wiring & navigation) and `src/shared/` (reusable design tokens & config) cleanly decoupled.
-4. **Centralized Theme Token Architecture:**
-   All colors, spacing, corner radii, typography, and touch-target minimums (`MIN_TOUCH_TARGET = 48`) are defined once in `src/shared/theme/` and consumed dynamically via `useTheme()`. Separating semantic roles (`background`, `surface`, `inputBackground`, `placeholder`, `onPrimary`, `badgeBg`, `badgeNeutralBg`, `overlay`) ensures consistent contrast and readability across both Light Mode and Dark Mode without duplicating component logic.
+1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, append unseen IDs, and keep the current list visible during refresh; this avoids stale-page races and duplicate cards.
+2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. I use MMKV only for non-sensitive favourites and theme preference, because those values need fast local persistence but do not require credential-grade storage.
+3. **Feature-based structure:** I group code by product area (`auth`, `recipes`, `favourites`, and `theme`) so each domain's screens, API/state logic, storage, and tests are easy to find. I keep application wiring and typed navigation in `src/app/`, and reusable theme/API pieces in `src/shared/`.
+4. **Semantic themes and editorial welcome:** I centralize colors, spacing, typography, radii, and the `MIN_TOUCH_TARGET = 48` requirement in `src/shared/theme/` and consume semantic color roles through `useTheme()`. I kept the `WelcomeScreen` borderless and editorial, and use one full-screen wash per theme so the dark background stays smooth without stacked overlay seams.
 
 ---
 
@@ -190,9 +192,14 @@ Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`r
 | **Favourites** | ![Favourites](docs/screenshots/favourites.png) | Offline-persisted favourites list with quick-remove and empty-state CTA |
 | **Infinite Scroll** | ![Infinite Scroll](docs/screenshots/infinite-scroll.png) | Paginated feed loading-more footer and end-of-menu state |
 | **Dark Mode** | ![Dark Mode](docs/screenshots/dark-mode.png) | Full Dark Mode palette across feeds, forms, and recipe details |
+| **Welcome** | `docs/screenshots/welcome.png` (to be captured) | Borderless editorial welcome screen and theme toggle |
+
+The screenshots currently in the repository are development captures. Final screenshots for every listed screen will be captured and committed immediately before submission.
 
 ---
 
 ## License
 
 Private academic project (IN3210 Mobile Application Development).
+
+See [AI_USAGE.md](AI_USAGE.md) for the AI assistance and engineering review log.

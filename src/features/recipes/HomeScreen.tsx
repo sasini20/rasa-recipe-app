@@ -158,7 +158,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
         <View style={styles.welcomeTopRow}>
           <View style={[styles.welcomePill, {backgroundColor: themeColors.badgeBg}]}>
             <Feather name="compass" size={13} color={themeColors.primary} />
-            <Text style={[styles.welcomePillText, {color: themeColors.primary}]}>
+            <Text style={[styles.welcomePillText, {color: themeColors.primary}]} numberOfLines={1}>
               Welcome back, {displayName}
             </Text>
           </View>
@@ -171,8 +171,8 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
         <Text style={[styles.greeting, {color: themeColors.textPrimary}]}>
           Curated Sri Lankan & World Flavours
         </Text>
-        <Text style={[styles.greetingSub, {color: themeColors.textSecondary}]}>
-          Tap a dish for full ingredients & steps, or tap the heart to save
+        <Text style={[styles.greetingSub, {color: themeColors.textSecondary}]} numberOfLines={1}>
+          Tap a dish for full details, or tap the heart to save
         </Text>
       </View>
       <ScrollView
@@ -496,17 +496,15 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   welcomeBanner: {
-    borderRadius: radius.lg,
+    borderRadius: 16,
     borderWidth: 1,
-    padding: spacing.md,
-    gap: spacing.xs,
+    padding: 16,
+    gap: 12,
   },
   welcomeTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: 2,
   },
   welcomePill: {
     flexDirection: 'row',
@@ -520,7 +518,6 @@ const styles = StyleSheet.create({
   welcomePillText: {
     ...typography.caption,
     fontWeight: '700',
-    flexShrink: 1,
   },
   countText: {
     ...typography.caption,

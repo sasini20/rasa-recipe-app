@@ -2,18 +2,22 @@
 
 This document records how AI coding assistants were used while building **Ceylon Spice** (`Rasa`) for IN3210 Assignment 2 (Index `234075U` — Food & Recipes domain, Infinite Scroll twist), along with specific cases where AI-generated code was caught, reviewed, and manually corrected.
 
+The AI tool used was GitHub Copilot in VS Code. Its output was treated as a draft: I checked suggestions against the implementation, assignment requirements, accessibility expectations, and local validation commands before keeping them.
+
 ---
 
 ## 1. Areas Where AI Assistance Was Used
 
 - **Project Scaffolding & Navigation Boilerplate:**
-  AI was used to draft initial feature folders (`src/app/`, `src/features/`, `src/shared/`) and typed React Navigation stacks/tabs (`AuthNavigator`, `HomeStackNavigator`, `MainTabs`, `RootNavigator`).
+  AI helped draft the feature-based folders (`src/app/`, `src/features/`, `src/shared/`) and typed React Navigation stacks/tabs (`AuthNavigator`, `HomeStackNavigator`, `MainTabs`, `RootNavigator`).
 - **RTK Query & Recipe Localization:**
-  AI assisted in structuring `recipesApi.ts` with `createApi` / `fetchBaseQuery` (`getRecipes` with `limit` & `skip`, `getRecipeById`) and drafting the Sri Lankan & global curated recipe entries in `localizeRecipe.ts`.
+  AI assisted with `recipesApi.ts` using `createApi` / `fetchBaseQuery` (`getRecipes` with `limit` & `skip`, `getRecipeById`) and with the curated Sri Lankan/regional entries in `localizeRecipe.ts`.
 - **Dark Mode Theming:**
   AI helped scaffold `themeSlice.ts`, `themeStorage.ts`, `darkColors` in `src/shared/theme/colors.ts`, and the `useTheme()` selector hook.
 - **Jest Unit Testing & Mocking:**
   AI assisted in generating initial test cases for `auth.test.ts`, `favouritesSlice.test.ts`, `themeSlice.test.ts`, and `localizeRecipe.test.ts`, as well as mock stubs in `jest.setup.js`.
+- **UI Polish & Accessibility:**
+  AI helped iterate on form states, Feather icon use, touch-target sizing, loading/empty/error states, and the editorial `WelcomeScreen`. I reviewed and adjusted the resulting component styles and interactions against the current semantic theme tokens and `MIN_TOUCH_TARGET`.
 
 ---
 
@@ -39,15 +43,19 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
   2. `HomeScreen.tsx` appended `data.recipes` inside `useEffect([data, skip])` without verifying `data.skip === skip`, and wiped `allRecipes` to `[]` during pull-to-refresh.
   3. `RecipeCard.tsx` initially omitted a direct quick-favourite toggle button.
 - **What was caught & fixed:**
-  1. Added dedicated semantic tokens (`onPrimary: '#FFFFFF'`, `inputBackground`, `placeholder`, `badgeBg`, `badgeNeutralBg`, `overlay`) to `src/shared/theme/colors.ts`.
+  1. Kept a dedicated `onPrimary: '#FFFFFF'` foreground for content on filled primary buttons in both palettes, alongside semantic tokens such as `inputBackground`, `placeholder`, `badgeBg`, `badgeNeutralBg`, and `overlay`.
   2. Guarded pagination merges in `HomeScreen.tsx` with `if (!data || data.skip !== skip) return;`, preserved visible items during pull-to-refresh with a `pendingRefreshRef`, and typed `allRecipes` as `Recipe[]` instead of `any[]`.
-  3. Added a `48dp x 48dp` quick-favourite heart button directly on `RecipeCard.tsx`, added `Explore Recipes` CTA on `FavouritesScreen.tsx` empty state, and normalized `mealType: string | string[]` for DummyJSON compatibility.
+  3. Added a `48dp x 48dp` quick-favourite heart button directly on `RecipeCard.tsx`, added the `Explore Recipes` CTA on `FavouritesScreen.tsx` empty state, and normalized `mealType: string | string[]` for DummyJSON compatibility.
+
+### E. Welcome Screen Layout & Dark-Mode Banding
+- **What AI generated:** An earlier welcome concept used a floating card/box around the brand content, included an `award` badge and an arrow in the primary action, and used several nested translucent rectangles to build the background wash.
+- **What was caught & refined:** I changed the welcome screen to a borderless editorial layout, removed the badge and arrow, and replaced the overlapping multi-band overlays with one full-screen wash per theme using `StyleSheet.absoluteFill`. That avoids visible rectangular seams in Dark Mode. I also added measured space above the headline block while keeping the wordmark/tagline above it and retaining semantic `useTheme()` colors and the `MIN_TOUCH_TARGET = 48` control sizing.
 
 ---
 
 ## 3. Verification Workflow
 
-All AI-assisted and manual changes were verified locally using:
+I reviewed and verified all code submitted for this project and understand every line included in the submission. All AI-assisted and manual changes were verified locally using:
 1. `npx tsc --noEmit` — 0 TypeScript errors
 2. `npm run lint` — 0 ESLint errors or warnings
 3. `npm test -- --watchAll=false` — 5 test suites, 38 passing tests

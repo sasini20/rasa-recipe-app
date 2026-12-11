@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Feather from 'react-native-vector-icons/Feather';
 import {zodResolver} from '@hookform/resolvers/zod';
 import type {AuthStackScreenProps} from '../../app/navigation/types';
@@ -25,13 +26,13 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
   const dispatch = useAppDispatch();
   const {isSubmitting, error} = useAppSelector(state => state.auth);
   const {mode, colors: themeColors} = useTheme();
+  const insets = useSafeAreaInsets();
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
 
   const {
     control,
     handleSubmit,
-    setValue,
     formState: {errors},
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -49,11 +50,6 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
     dispatch(toggleTheme());
   };
 
-  const handleFillDemo = () => {
-    dispatch(clearError());
-    setValue('username', 'emilys', {shouldValidate: true});
-    setValue('password', 'emilyspass', {shouldValidate: true});
-  };
 
   useEffect(() => {
     return () => {
@@ -77,59 +73,62 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {paddingBottom: insets.bottom + spacing.lg},
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.brandHeader}>
-            <View
-              style={[
-                styles.heroBanner,
-                {
-                  backgroundColor: themeColors.surfaceElevated,
-                  borderColor: themeColors.border,
-                },
-              ]}
-            >
-              <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-                <Feather name="coffee" size={26} color={themeColors.primary} />
-              </View>
-              <View style={styles.brandCopy}>
-                <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>
-                  Ceylon Spice
-                </Text>
-                <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
-                  Discover something delicious
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={[
-                styles.themeToggle,
-                {
-                  backgroundColor: themeColors.surface,
-                  borderColor: themeColors.border,
-                },
-              ]}
-              onPress={handleToggleTheme}
-              accessibilityRole="button"
-              accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
-            >
-              <Feather
-                name={mode === 'dark' ? 'sun' : 'moon'}
-                size={20}
-                color={themeColors.primary}
-              />
-            </TouchableOpacity>
+        {/* Top Bar - Back button and Theme Toggle */}
+        <View style={[styles.topBar, {paddingTop: insets.top + 12}]}>
+          <TouchableOpacity
+            style={[
+              styles.backButton,
+              {
+                backgroundColor: themeColors.surface,
+                borderColor: themeColors.border,
+              },
+            ]}
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+            hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+          >
+            <Feather name="arrow-left" size={20} color={themeColors.textPrimary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.themeToggle,
+              {
+                backgroundColor: themeColors.surface,
+                borderColor: themeColors.border,
+              },
+            ]}
+            onPress={handleToggleTheme}
+            accessibilityRole="button"
+            accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+          >
+            <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.primary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Centered Brand Header */}
+        <View style={styles.brandHeader}>
+          <View style={[styles.brandEmblem, {backgroundColor: `${themeColors.primary}15`}]}>
+            <Feather name="award" size={28} color={themeColors.primary} />
           </View>
-          <Text style={[styles.title, {color: themeColors.textPrimary}]}>Welcome Back</Text>
-          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>
-            Sign in to explore curated recipes & save favourites
+          <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>Ceylon Spice</Text>
+          <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+            Authentic Sri Lankan & Global Recipes
           </Text>
         </View>
 
+        {/* Section Heading */}
+        <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>Welcome Back</Text>
+
+        {/* Refined Form Card */}
         <View
           style={[
             styles.formCard,
@@ -322,29 +321,6 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.helperNote,
-                {
-                  backgroundColor: themeColors.badgeBg,
-                  borderColor: `${themeColors.primary}30`,
-                },
-              ]}
-              onPress={handleFillDemo}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel="Fill demo credentials"
-            >
-              <View style={styles.helperHeader}>
-                <Feather name="info" size={15} color={themeColors.primary} />
-                <Text style={[styles.helperNoteTitle, {color: themeColors.textPrimary}]}>
-                  Demo Account (Tap to fill)
-                </Text>
-              </View>
-              <Text style={[styles.helperNoteText, {color: themeColors.textSecondary}]}>
-                Username: emilys • Password: emilyspass
-              </Text>
-            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>
@@ -358,65 +334,55 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: spacing.lg,
-    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
   },
-  header: {
-    marginBottom: spacing.lg,
-  },
-  brandHeader: {
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: spacing.md,
   },
-  heroBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginRight: MIN_TOUCH_TARGET + spacing.sm,
-  },
-  brandCopy: {
-    flex: 1,
-  },
-  brandIconContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  brandTitle: {
-    ...typography.heading,
-    fontWeight: '700',
-    marginBottom: spacing.xs,
-  },
-  brandTagline: {
-    ...typography.caption,
-    flexShrink: 1,
-  },
-  themeToggle: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    minHeight: MIN_TOUCH_TARGET,
-    minWidth: MIN_TOUCH_TARGET,
+  backButton: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     borderRadius: radius.md,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  title: {
-    ...typography.title,
+  brandHeader: {
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  brandEmblem: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
+  brandTitle: {
+    ...typography.heading,
+    fontSize: 26,
+    fontWeight: '700',
     marginBottom: spacing.xs,
   },
-  subtitle: {
-    ...typography.body,
+  brandTagline: {
+    ...typography.caption,
+    textAlign: 'center',
+  },
+  sectionTitle: {
+    ...typography.title,
+    fontSize: 24,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: spacing.md,
   },
   formCard: {
-    borderRadius: radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: spacing.lg,
+    padding: spacing.xl,
     ...Platform.select({
       ios: {
         shadowOffset: {width: 0, height: 2},
@@ -441,8 +407,8 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
-    borderRadius: radius.md,
+    height: 52,
+    borderRadius: 14,
     borderWidth: 1,
   },
   inputWrapperActive: {
@@ -487,8 +453,8 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   submitButton: {
-    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
-    borderRadius: radius.md,
+    height: 52,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: spacing.sm,
@@ -511,24 +477,12 @@ const styles = StyleSheet.create({
   registerLinkText: {
     fontWeight: '700',
   },
-  helperNote: {
-    minHeight: MIN_TOUCH_TARGET,
-    padding: spacing.md,
+  themeToggle: {
+    width: MIN_TOUCH_TARGET,
+    height: MIN_TOUCH_TARGET,
     borderRadius: radius.md,
     borderWidth: 1,
     justifyContent: 'center',
-  },
-  helperHeader: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    marginBottom: spacing.xs,
-  },
-  helperNoteTitle: {
-    ...typography.caption,
-    fontWeight: '700',
-  },
-  helperNoteText: {
-    ...typography.caption,
   },
 });

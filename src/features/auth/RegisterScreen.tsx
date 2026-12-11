@@ -11,12 +11,12 @@ import {
   View,
 } from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Feather from 'react-native-vector-icons/Feather';
 import {zodResolver} from '@hookform/resolvers/zod';
 import type {AuthStackScreenProps} from '../../app/navigation/types';
 import {registerUser, clearError} from './authSlice';
 import {registerSchema, type RegisterFormData} from './schema';
-import {toggleTheme} from '../../features/theme/themeSlice';
 import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
 
@@ -25,7 +25,8 @@ type FocusedField = 'firstName' | 'lastName' | 'username' | 'email' | 'password'
 export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
   const dispatch = useAppDispatch();
   const {isSubmitting, error} = useAppSelector(state => state.auth);
-  const {mode, colors: themeColors} = useTheme();
+  const {colors: themeColors} = useTheme();
+  const insets = useSafeAreaInsets();
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
 
@@ -55,10 +56,6 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
     }
   };
 
-  const handleToggleTheme = () => {
-    dispatch(toggleTheme());
-  };
-
   useEffect(() => {
     return () => {
       dispatch(clearError());
@@ -81,59 +78,28 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {paddingBottom: insets.bottom + spacing.md},
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <View style={styles.brandHeader}>
-            <View
-              style={[
-                styles.heroBanner,
-                {
-                  backgroundColor: themeColors.surfaceElevated,
-                  borderColor: themeColors.border,
-                },
-              ]}
-            >
-              <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-                <Feather name="coffee" size={24} color={themeColors.primary} />
-              </View>
-              <View style={styles.brandCopy}>
-                <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>
-                  Ceylon Spice
-                </Text>
-                <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
-                  Join our culinary community
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              style={[
-                styles.themeToggle,
-                {
-                  backgroundColor: themeColors.surface,
-                  borderColor: themeColors.border,
-                },
-              ]}
-              onPress={handleToggleTheme}
-              accessibilityRole="button"
-              accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
-            >
-              <Feather
-                name={mode === 'dark' ? 'sun' : 'moon'}
-                size={20}
-                color={themeColors.primary}
-              />
-            </TouchableOpacity>
+        {/* Centered Brand Header */}
+        <View style={styles.brandHeader}>
+          <View style={[styles.brandEmblem, {backgroundColor: `${themeColors.primary}15`}]}>
+            <Feather name="award" size={28} color={themeColors.primary} />
           </View>
-          <Text style={[styles.title, {color: themeColors.textPrimary}]}>Create Account</Text>
-          <Text style={[styles.subtitle, {color: themeColors.textSecondary}]}>
-            Sign up to discover and save your favourite dishes
+          <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>Ceylon Spice</Text>
+          <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+            Authentic Sri Lankan & Global Recipes
           </Text>
         </View>
 
+        {/* Section Heading */}
+        <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>Create Account</Text>
+
+        {/* Refined Form Card */}
         <View
           style={[
             styles.formCard,
@@ -491,65 +457,42 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: spacing.md,
-    justifyContent: 'center',
-  },
-  header: {
-    marginBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
   },
   brandHeader: {
-    marginBottom: spacing.md,
-  },
-  heroBanner: {
-    flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    padding: spacing.md,
-    marginRight: MIN_TOUCH_TARGET + spacing.sm,
+    marginBottom: spacing.sm,
   },
-  brandCopy: {
-    flex: 1,
-  },
-  brandIconContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  brandEmblem: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: spacing.md,
+    marginBottom: spacing.sm,
   },
   brandTitle: {
     ...typography.heading,
+    fontSize: 26,
     fontWeight: '700',
     marginBottom: spacing.xs,
   },
   brandTagline: {
     ...typography.caption,
-    flexShrink: 1,
+    textAlign: 'center',
   },
-  themeToggle: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    minHeight: MIN_TOUCH_TARGET,
-    minWidth: MIN_TOUCH_TARGET,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
+  sectionTitle: {
     ...typography.title,
-    marginBottom: spacing.xs,
-  },
-  subtitle: {
-    ...typography.body,
+    fontSize: 22,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 12,
   },
   formCard: {
-    borderRadius: radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
-    padding: spacing.md,
+    padding: spacing.lg,
     ...Platform.select({
       ios: {
         shadowOffset: {width: 0, height: 2},
@@ -562,7 +505,7 @@ const styles = StyleSheet.create({
     }),
   },
   form: {
-    gap: spacing.md,
+    gap: 12,
   },
   row: {
     flexDirection: 'row',
@@ -581,8 +524,8 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
-    borderRadius: radius.md,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 14,
     borderWidth: 1,
   },
   inputWrapperActive: {
@@ -633,11 +576,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   submitButton: {
-    minHeight: Math.max(MIN_TOUCH_TARGET, 50),
-    borderRadius: radius.md,
+    height: MIN_TOUCH_TARGET,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: spacing.sm,
+    marginTop: spacing.xs,
   },
   submitButtonDisabled: {
     opacity: 0.6,
