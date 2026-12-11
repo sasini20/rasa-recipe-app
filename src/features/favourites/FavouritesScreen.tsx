@@ -1,11 +1,5 @@
 import React, {useCallback} from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import {FlatList, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {MainTabScreenProps} from '../../app/navigation/types';
 import {RecipeCard} from '../recipes/RecipeCard';
@@ -70,7 +64,8 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
           activeOpacity={0.75}
           accessibilityRole="button"
           accessibilityLabel={`Remove ${item.name} from favourites`}
-          hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+          hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+        >
           <Feather name="trash-2" size={16} color={themeColors.error} />
           <Text style={[styles.removeButtonText, {color: themeColors.error}]}>
             Remove from Favourites
@@ -82,13 +77,34 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
   );
 
   const renderListHeader = () => (
-    <View style={styles.listHeader}>
-      <Text style={[styles.headerTitle, {color: themeColors.textPrimary}]}>
-        Saved Recipes ({favourites.length})
-      </Text>
-      <Text style={[styles.headerSubtitle, {color: themeColors.textSecondary}]}>
-        Stored offline on your device for instant access
-      </Text>
+    <View
+      style={[
+        styles.listHeader,
+        {
+          backgroundColor: themeColors.surfaceElevated,
+          borderColor: themeColors.border,
+        },
+      ]}
+    >
+      <View style={styles.headerTopRow}>
+        <View style={[styles.headerIcon, {backgroundColor: themeColors.badgeBg}]}>
+          <Feather name="heart" size={20} color={themeColors.primary} />
+        </View>
+        <View style={styles.headerCopy}>
+          <Text style={[styles.headerTitle, {color: themeColors.textPrimary}]}>
+            Your Recipe Box
+          </Text>
+          <Text style={[styles.headerSubtitle, {color: themeColors.textSecondary}]}>
+            {favourites.length} {favourites.length === 1 ? 'recipe' : 'recipes'} saved offline
+          </Text>
+        </View>
+      </View>
+      <View style={[styles.offlineNote, {backgroundColor: themeColors.badgeNeutralBg}]}>
+        <Feather name="download-cloud" size={14} color={themeColors.textSecondary} />
+        <Text style={[styles.offlineText, {color: themeColors.textSecondary}]}>
+          Ready whenever you are, even offline
+        </Text>
+      </View>
     </View>
   );
 
@@ -98,9 +114,7 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
         <View style={[styles.emptyIconCircle, {backgroundColor: themeColors.badgeBg}]}>
           <Feather name="heart" size={40} color={themeColors.primary} />
         </View>
-        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>
-          No Favourites Yet
-        </Text>
+        <Text style={[styles.emptyTitle, {color: themeColors.textPrimary}]}>No Favourites Yet</Text>
         <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>
           Tap the heart icon on any recipe card or details page to save your favourite dishes here.
         </Text>
@@ -108,7 +122,9 @@ export function FavouritesScreen({navigation}: MainTabScreenProps<'FavouritesTab
           style={[styles.exploreButton, {backgroundColor: themeColors.primary}]}
           onPress={handleExploreRecipes}
           activeOpacity={0.8}
-          accessibilityRole="button">
+          accessibilityRole="button"
+          accessibilityLabel="Explore recipes"
+        >
           <Feather name="compass" size={18} color={themeColors.onPrimary} />
           <Text style={[styles.exploreButtonText, {color: themeColors.onPrimary}]}>
             Explore Recipes
@@ -181,9 +197,27 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   listHeader: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    gap: spacing.xs,
+    marginTop: spacing.md,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    gap: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  headerIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerCopy: {
+    flex: 1,
   },
   headerTitle: {
     ...typography.heading,
@@ -192,6 +226,18 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     ...typography.caption,
+  },
+  offlineNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
+  offlineText: {
+    ...typography.caption,
+    flex: 1,
   },
   cardContainer: {
     marginBottom: spacing.md,

@@ -4,20 +4,25 @@ import {MIN_TOUCH_TARGET, radius, spacing, typography, useTheme} from '../theme'
 
 type Props = {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
 };
 
-export function AppButton({label, onPress}: Props) {
+export function AppButton({label, accessibilityLabel = label, onPress}: Props) {
   const {colors: themeColors} = useTheme();
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({pressed}) => [
         styles.button,
-        {backgroundColor: pressed ? themeColors.primaryDark : themeColors.primary},
-      ]}>
+        {
+          backgroundColor: pressed ? themeColors.primaryDark : themeColors.primary,
+        },
+      ]}
+    >
       <Text style={[styles.label, {color: themeColors.onPrimary}]}>{label}</Text>
     </Pressable>
   );

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -21,7 +22,12 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
   const dispatch = useAppDispatch();
   const favourites = useAppSelector(state => state.favourites.items);
   const [imageError, setImageError] = React.useState(false);
+  const [checkedIngredients, setCheckedIngredients] = React.useState<Set<number>>(() => new Set());
   const {colors: themeColors} = useTheme();
+
+  React.useEffect(() => {
+    setCheckedIngredients(new Set());
+  }, [recipeId]);
 
   const isFavourite = recipe ? favourites.some(item => item.id === recipe.id) : false;
 
@@ -52,7 +58,9 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
           style={[styles.retryButton, {backgroundColor: themeColors.primary}]}
           onPress={() => refetch()}
           activeOpacity={0.8}
-          accessibilityRole="button">
+          accessibilityRole="button"
+          accessibilityLabel="Retry loading recipe"
+        >
           <Feather name="refresh-cw" size={16} color={themeColors.onPrimary} />
           <Text style={[styles.retryButtonText, {color: themeColors.onPrimary}]}>Retry</Text>
         </TouchableOpacity>
@@ -71,7 +79,6 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
     );
   }
 
-  const totalTime = recipe.prepTimeMinutes + recipe.cookTimeMinutes;
   const mealTypeLabel = Array.isArray(recipe.mealType)
     ? recipe.mealType.join(', ')
     : recipe.mealType;
@@ -80,14 +87,19 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
     <ScrollView
       style={[styles.container, {backgroundColor: themeColors.background}]}
       contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}>
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.heroWrapper}>
         {imageError ? (
           <View
             style={[
               styles.imagePlaceholder,
-              {backgroundColor: themeColors.badgeNeutralBg, borderColor: themeColors.border},
-            ]}>
+              {
+                backgroundColor: themeColors.badgeNeutralBg,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             <Feather name="image" size={48} color={themeColors.textSecondary} />
           </View>
         ) : (
@@ -98,6 +110,22 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
             onError={() => setImageError(true)}
           />
         )}
+        <View
+          style={[
+            styles.heroBadge,
+            {
+              backgroundColor: themeColors.surfaceElevated,
+              borderColor: themeColors.border,
+            },
+          ]}
+        >
+          <View style={[styles.heroBadgeIcon, {backgroundColor: themeColors.badgeBg}]}>
+            <Feather name="coffee" size={16} color={themeColors.primary} />
+          </View>
+          <Text style={[styles.heroBadgeText, {color: themeColors.textPrimary}]}>
+            A recipe worth sharing
+          </Text>
+        </View>
       </View>
 
       <View style={styles.content}>
@@ -136,7 +164,8 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel={isFavourite ? 'Remove from favourites' : 'Add to favourites'}
-            hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}>
+            hitSlop={{top: 6, bottom: 6, left: 6, right: 6}}
+          >
             <Feather
               name="heart"
               size={22}
@@ -148,7 +177,8 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
         <View style={styles.prepCookRow}>
           <Feather name="clock" size={14} color={themeColors.textSecondary} />
           <Text style={[styles.prepCookText, {color: themeColors.textSecondary}]}>
-            Prep {recipe.prepTimeMinutes} min  •  Cook {recipe.cookTimeMinutes} min  •  {recipe.reviewCount} reviews
+            Prep {recipe.prepTimeMinutes} min • Cook {recipe.cookTimeMinutes} min •{' '}
+            {recipe.reviewCount} reviews
           </Text>
         </View>
 
@@ -156,76 +186,107 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
           <View
             style={[
               styles.metricCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
+              {
+                backgroundColor: themeColors.surfaceElevated,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             <View style={[styles.metricIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="clock" size={16} color={themeColors.primary} />
+              <Feather name="clock" size={15} color={themeColors.primary} />
             </View>
-            <Text
-              style={[styles.metricValue, {color: themeColors.textPrimary}]}
-              numberOfLines={1}
-              adjustsFontSizeToFit>
-              {totalTime}m
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>
+              {recipe.prepTimeMinutes}m
             </Text>
-            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>
-              Total Time
+            <Text
+              style={[styles.metricLabel, {color: themeColors.textSecondary}]}
+              numberOfLines={1}
+            >
+              Prep
             </Text>
           </View>
           <View
             style={[
               styles.metricCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
+              {
+                backgroundColor: themeColors.surfaceElevated,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             <View style={[styles.metricIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="users" size={16} color={themeColors.primary} />
+              <Feather name="activity" size={15} color={themeColors.primary} />
             </View>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>
+              {recipe.cookTimeMinutes}m
+            </Text>
             <Text
-              style={[styles.metricValue, {color: themeColors.textPrimary}]}
+              style={[styles.metricLabel, {color: themeColors.textSecondary}]}
               numberOfLines={1}
-              adjustsFontSizeToFit>
+            >
+              Cook
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.metricCard,
+              {
+                backgroundColor: themeColors.surfaceElevated,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
+            <View style={[styles.metricIconContainer, {backgroundColor: themeColors.badgeBg}]}>
+              <Feather name="users" size={15} color={themeColors.primary} />
+            </View>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>
               {recipe.servings}
             </Text>
-            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>
+            <Text
+              style={[styles.metricLabel, {color: themeColors.textSecondary}]}
+              numberOfLines={1}
+            >
               Servings
             </Text>
           </View>
           <View
             style={[
               styles.metricCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
+              {
+                backgroundColor: themeColors.surfaceElevated,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             <View style={[styles.metricIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="zap" size={16} color={themeColors.primary} />
+              <Feather name="zap" size={15} color={themeColors.primary} />
             </View>
-            <Text
-              style={[styles.metricValue, {color: themeColors.textPrimary}]}
-              numberOfLines={1}
-              adjustsFontSizeToFit>
+            <Text style={[styles.metricValue, {color: themeColors.textPrimary}]} numberOfLines={1}>
               {recipe.caloriesPerServing}
             </Text>
-            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>
+            <Text
+              style={[styles.metricLabel, {color: themeColors.textSecondary}]}
+              numberOfLines={1}
+            >
               Calories
             </Text>
           </View>
-          <View
-            style={[
-              styles.metricCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
-            <View style={[styles.metricIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="star" size={16} color={themeColors.primary} />
-            </View>
-            <Text
-              style={[styles.metricValue, {color: themeColors.textPrimary}]}
-              numberOfLines={1}
-              adjustsFontSizeToFit>
-              {recipe.rating.toFixed(1)}
-            </Text>
-            <Text style={[styles.metricLabel, {color: themeColors.textSecondary}]} numberOfLines={1}>
-              Rating
-            </Text>
-          </View>
         </View>
+
+        <TouchableOpacity
+          style={[styles.saveButton, {backgroundColor: themeColors.primary}]}
+          onPress={() => dispatch(toggleFavourite(recipe))}
+          activeOpacity={0.82}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isFavourite ? 'Remove recipe from favourites' : 'Save recipe to favourites'
+          }
+        >
+          <Feather name="heart" size={18} color={themeColors.onPrimary} />
+          <Text style={[styles.saveButtonText, {color: themeColors.onPrimary}]}>
+            {isFavourite ? 'Saved to Favourites' : 'Save to Favourites'}
+          </Text>
+        </TouchableOpacity>
 
         <View style={styles.section}>
           <View style={styles.sectionHeaderRow}>
@@ -242,21 +303,67 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
           <View
             style={[
               styles.listCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
-            {recipe.ingredients.map((ingredient, index) => (
-              <React.Fragment key={index}>
-                <View style={styles.ingredientItem}>
-                  <View style={[styles.bulletPoint, {backgroundColor: themeColors.primary}]} />
-                  <Text style={[styles.ingredientText, {color: themeColors.textPrimary}]}>
-                    {ingredient}
-                  </Text>
-                </View>
-                {index < recipe.ingredients.length - 1 && (
-                  <View style={[styles.divider, {backgroundColor: themeColors.border}]} />
-                )}
-              </React.Fragment>
-            ))}
+              {
+                backgroundColor: themeColors.surface,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
+            {recipe.ingredients.map((ingredient, index) => {
+              const isChecked = checkedIngredients.has(index);
+              return (
+                <React.Fragment key={index}>
+                  <Pressable
+                    style={[
+                      styles.ingredientItem,
+                      isChecked && {backgroundColor: themeColors.badgeBg},
+                    ]}
+                    onPress={() => {
+                      setCheckedIngredients(previous => {
+                        const next = new Set(previous);
+                        if (next.has(index)) {
+                          next.delete(index);
+                        } else {
+                          next.add(index);
+                        }
+                        return next;
+                      });
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={`Ingredient ${ingredient}`}
+                    accessibilityState={{checked: isChecked}}
+                  >
+                    <View
+                      style={[
+                        styles.ingredientCheck,
+                        {
+                          backgroundColor: isChecked ? themeColors.primary : themeColors.surface,
+                          borderColor: isChecked ? themeColors.primary : themeColors.border,
+                        },
+                      ]}
+                    >
+                      {isChecked && (
+                        <Feather name="check" size={13} color={themeColors.onPrimary} />
+                      )}
+                    </View>
+                    <Text
+                      style={[
+                        styles.ingredientText,
+                        {
+                          color: isChecked ? themeColors.textSecondary : themeColors.textPrimary,
+                        },
+                        isChecked && styles.checkedIngredientText,
+                      ]}
+                    >
+                      {ingredient}
+                    </Text>
+                  </Pressable>
+                  {index < recipe.ingredients.length - 1 && (
+                    <View style={[styles.divider, {backgroundColor: themeColors.border}]} />
+                  )}
+                </React.Fragment>
+              );
+            })}
           </View>
         </View>
 
@@ -275,8 +382,12 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
           <View
             style={[
               styles.listCard,
-              {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-            ]}>
+              {
+                backgroundColor: themeColors.surface,
+                borderColor: themeColors.border,
+              },
+            ]}
+          >
             {recipe.instructions.map((instruction, index) => (
               <React.Fragment key={index}>
                 <View style={styles.instructionItem}>
@@ -357,6 +468,7 @@ const styles = StyleSheet.create({
   heroWrapper: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
+    position: 'relative',
   },
   heroImage: {
     width: '100%',
@@ -370,6 +482,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  heroBadge: {
+    position: 'absolute',
+    left: spacing.lg,
+    bottom: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    padding: spacing.sm,
+  },
+  heroBadgeIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBadgeText: {
+    ...typography.caption,
+    fontWeight: '700',
   },
   content: {
     padding: spacing.md,
@@ -423,19 +557,19 @@ const styles = StyleSheet.create({
   },
   metricsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     marginBottom: spacing.lg,
-    gap: spacing.xs,
+    gap: 6,
   },
   metricCard: {
     flex: 1,
     borderRadius: radius.md,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: 2,
     alignItems: 'center',
     borderWidth: 1,
     minHeight: 92,
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   metricIconContainer: {
     width: 32,
@@ -455,6 +589,19 @@ const styles = StyleSheet.create({
     ...typography.caption,
     textAlign: 'center',
     fontSize: 11,
+  },
+  saveButton: {
+    minHeight: 54,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+    marginBottom: spacing.lg,
+  },
+  saveButtonText: {
+    ...typography.body,
+    fontWeight: '700',
   },
   section: {
     marginBottom: spacing.lg,
@@ -485,20 +632,26 @@ const styles = StyleSheet.create({
   },
   ingredientItem: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: spacing.sm + 2,
+    alignItems: 'center',
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: spacing.xs,
   },
-  bulletPoint: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: 7,
+  ingredientCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: spacing.sm,
   },
   ingredientText: {
     ...typography.body,
     flex: 1,
     lineHeight: 22,
+  },
+  checkedIngredientText: {
+    textDecorationLine: 'line-through',
   },
   divider: {
     height: StyleSheet.hairlineWidth,

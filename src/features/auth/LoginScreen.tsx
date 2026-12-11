@@ -74,29 +74,49 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, {backgroundColor: themeColors.background}]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <View style={styles.brandHeader}>
-            <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="award" size={32} color={themeColors.primary} />
+            <View
+              style={[
+                styles.heroBanner,
+                {
+                  backgroundColor: themeColors.surfaceElevated,
+                  borderColor: themeColors.border,
+                },
+              ]}
+            >
+              <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
+                <Feather name="coffee" size={26} color={themeColors.primary} />
+              </View>
+              <View style={styles.brandCopy}>
+                <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>
+                  Ceylon Spice
+                </Text>
+                <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+                  Discover something delicious
+                </Text>
+              </View>
             </View>
-            <Text style={[styles.brandTitle, {color: themeColors.primary}]}>Ceylon Spice</Text>
-            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
-              Discover authentic Sri Lankan & global recipes
-            </Text>
             <TouchableOpacity
               style={[
                 styles.themeToggle,
-                {backgroundColor: themeColors.surface, borderColor: themeColors.border},
+                {
+                  backgroundColor: themeColors.surface,
+                  borderColor: themeColors.border,
+                },
               ]}
               onPress={handleToggleTheme}
               accessibilityRole="button"
               accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+            >
               <Feather
                 name={mode === 'dark' ? 'sun' : 'moon'}
                 size={20}
@@ -113,8 +133,13 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
         <View
           style={[
             styles.formCard,
-            {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-          ]}>
+            {
+              backgroundColor: themeColors.surface,
+              borderColor: themeColors.border,
+              shadowColor: themeColors.textPrimary,
+            },
+          ]}
+        >
           <View style={styles.form}>
             <View style={styles.inputGroup}>
               <Text style={[styles.label, {color: themeColors.textSecondary}]}>Username</Text>
@@ -131,7 +156,8 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                         backgroundColor: themeColors.inputBackground,
                         borderColor: getFieldBorderColor('username', Boolean(errors.username)),
                       },
-                    ]}>
+                    ]}
+                  >
                     <Feather
                       name="user"
                       size={18}
@@ -146,6 +172,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                     />
                     <TextInput
                       style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      accessibilityLabel="Username"
                       placeholder="Enter your username"
                       placeholderTextColor={themeColors.placeholder}
                       autoCapitalize="none"
@@ -190,7 +217,8 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                         backgroundColor: themeColors.inputBackground,
                         borderColor: getFieldBorderColor('password', Boolean(errors.password)),
                       },
-                    ]}>
+                    ]}
+                  >
                     <Feather
                       name="lock"
                       size={18}
@@ -205,6 +233,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                     />
                     <TextInput
                       style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      accessibilityLabel="Password"
                       placeholder="Enter your password"
                       placeholderTextColor={themeColors.placeholder}
                       secureTextEntry={!showPassword}
@@ -226,7 +255,8 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                       onPress={() => setShowPassword(!showPassword)}
                       accessibilityRole="button"
                       accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                      hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+                      hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+                    >
                       <Feather
                         name={showPassword ? 'eye-off' : 'eye'}
                         size={20}
@@ -247,7 +277,15 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
             </View>
 
             {error && (
-              <View style={[styles.apiErrorBanner, {backgroundColor: `${themeColors.error}15`, borderColor: `${themeColors.error}40`}]}>
+              <View
+                style={[
+                  styles.apiErrorBanner,
+                  {
+                    backgroundColor: `${themeColors.error}15`,
+                    borderColor: `${themeColors.error}40`,
+                  },
+                ]}
+              >
                 <Feather name="alert-triangle" size={16} color={themeColors.error} />
                 <Text style={[styles.apiErrorText, {color: themeColors.error}]}>{error}</Text>
               </View>
@@ -262,7 +300,9 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isSubmitting}
               activeOpacity={0.8}
-              accessibilityRole="button">
+              accessibilityRole="button"
+              accessibilityLabel={isSubmitting ? 'Signing in' : 'Sign in'}
+            >
               <Text style={[styles.submitButtonText, {color: themeColors.onPrimary}]}>
                 {isSubmitting ? 'Signing in...' : 'Sign In'}
               </Text>
@@ -271,7 +311,9 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
             <TouchableOpacity
               style={styles.registerLink}
               onPress={() => navigation.navigate('Register')}
-              accessibilityRole="button">
+              accessibilityRole="button"
+              accessibilityLabel="Create an account"
+            >
               <Text style={[styles.registerText, {color: themeColors.textSecondary}]}>
                 Don't have an account?{' '}
                 <Text style={[styles.registerLinkText, {color: themeColors.primary}]}>
@@ -281,11 +323,18 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.helperNote, {backgroundColor: themeColors.badgeBg, borderColor: `${themeColors.primary}30`}]}
+              style={[
+                styles.helperNote,
+                {
+                  backgroundColor: themeColors.badgeBg,
+                  borderColor: `${themeColors.primary}30`,
+                },
+              ]}
               onPress={handleFillDemo}
               activeOpacity={0.75}
               accessibilityRole="button"
-              accessibilityLabel="Fill demo credentials">
+              accessibilityLabel="Fill demo credentials"
+            >
               <View style={styles.helperHeader}>
                 <Feather name="info" size={15} color={themeColors.primary} />
                 <Text style={[styles.helperNoteTitle, {color: themeColors.textPrimary}]}>
@@ -293,7 +342,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                 </Text>
               </View>
               <Text style={[styles.helperNoteText, {color: themeColors.textSecondary}]}>
-                Username: emilys  •  Password: emilyspass
+                Username: emilys • Password: emilyspass
               </Text>
             </TouchableOpacity>
           </View>
@@ -316,26 +365,35 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   brandHeader: {
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  brandIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
     marginBottom: spacing.md,
   },
+  heroBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
+    marginRight: MIN_TOUCH_TARGET + spacing.sm,
+  },
+  brandCopy: {
+    flex: 1,
+  },
+  brandIconContainer: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: spacing.md,
+  },
   brandTitle: {
-    ...typography.title,
+    ...typography.heading,
     fontWeight: '700',
     marginBottom: spacing.xs,
   },
   brandTagline: {
     ...typography.caption,
-    textAlign: 'center',
-    paddingHorizontal: spacing.xl,
+    flexShrink: 1,
   },
   themeToggle: {
     position: 'absolute',
@@ -361,7 +419,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
         shadowOffset: {width: 0, height: 2},
         shadowOpacity: 0.08,
         shadowRadius: 8,

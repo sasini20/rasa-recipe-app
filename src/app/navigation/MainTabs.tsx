@@ -65,28 +65,27 @@ function HeaderRight() {
         <Text
           style={[headerStyles.userName, {color: themeColors.textPrimary}]}
           numberOfLines={1}
-          ellipsizeMode="tail">
+          ellipsizeMode="tail"
+        >
           {displayName}
         </Text>
       </View>
       <TouchableOpacity
-        style={headerStyles.iconButton}
+        style={[headerStyles.iconButton, {backgroundColor: themeColors.badgeNeutralBg}]}
         onPress={handleToggleTheme}
         accessibilityRole="button"
         accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
-        <Feather
-          name={mode === 'dark' ? 'sun' : 'moon'}
-          size={20}
-          color={themeColors.primary}
-        />
+        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+      >
+        <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.primary} />
       </TouchableOpacity>
       <TouchableOpacity
-        style={headerStyles.iconButton}
+        style={[headerStyles.iconButton, {backgroundColor: themeColors.badgeNeutralBg}]}
         onPress={handleLogout}
         accessibilityRole="button"
         accessibilityLabel="Sign out"
-        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+      >
         <Feather name="log-out" size={20} color={themeColors.primary} />
       </TouchableOpacity>
     </View>
@@ -129,8 +128,13 @@ export function MainTabs() {
           },
           headerShadowVisible: false,
           headerTintColor: themeColors.textPrimary,
+          headerTitleStyle: {
+            ...typography.heading,
+            color: themeColors.textPrimary,
+          },
         };
-      }}>
+      }}
+    >
       <Tab.Screen
         name="HomeTab"
         component={HomeStackNavigator}

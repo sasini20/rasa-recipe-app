@@ -78,29 +78,49 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
   return (
     <KeyboardAvoidingView
       style={[styles.container, {backgroundColor: themeColors.background}]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <View style={styles.brandHeader}>
-            <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
-              <Feather name="award" size={28} color={themeColors.primary} />
+            <View
+              style={[
+                styles.heroBanner,
+                {
+                  backgroundColor: themeColors.surfaceElevated,
+                  borderColor: themeColors.border,
+                },
+              ]}
+            >
+              <View style={[styles.brandIconContainer, {backgroundColor: themeColors.badgeBg}]}>
+                <Feather name="coffee" size={24} color={themeColors.primary} />
+              </View>
+              <View style={styles.brandCopy}>
+                <Text style={[styles.brandTitle, {color: themeColors.textPrimary}]}>
+                  Ceylon Spice
+                </Text>
+                <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
+                  Join our culinary community
+                </Text>
+              </View>
             </View>
-            <Text style={[styles.brandTitle, {color: themeColors.primary}]}>Ceylon Spice</Text>
-            <Text style={[styles.brandTagline, {color: themeColors.textSecondary}]}>
-              Join our culinary community
-            </Text>
             <TouchableOpacity
               style={[
                 styles.themeToggle,
-                {backgroundColor: themeColors.surface, borderColor: themeColors.border},
+                {
+                  backgroundColor: themeColors.surface,
+                  borderColor: themeColors.border,
+                },
               ]}
               onPress={handleToggleTheme}
               accessibilityRole="button"
               accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+            >
               <Feather
                 name={mode === 'dark' ? 'sun' : 'moon'}
                 size={20}
@@ -117,8 +137,13 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
         <View
           style={[
             styles.formCard,
-            {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-          ]}>
+            {
+              backgroundColor: themeColors.surface,
+              borderColor: themeColors.border,
+              shadowColor: themeColors.textPrimary,
+            },
+          ]}
+        >
           <View style={styles.form}>
             <View style={styles.row}>
               <View style={[styles.inputGroup, styles.halfWidth]}>
@@ -136,9 +161,11 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                           backgroundColor: themeColors.inputBackground,
                           borderColor: getFieldBorderColor('firstName', Boolean(errors.firstName)),
                         },
-                      ]}>
+                      ]}
+                    >
                       <TextInput
                         style={[styles.compactInputField, {color: themeColors.textPrimary}]}
+                        accessibilityLabel="First name"
                         placeholder="First name"
                         placeholderTextColor={themeColors.placeholder}
                         autoCapitalize="words"
@@ -181,9 +208,11 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                           backgroundColor: themeColors.inputBackground,
                           borderColor: getFieldBorderColor('lastName', Boolean(errors.lastName)),
                         },
-                      ]}>
+                      ]}
+                    >
                       <TextInput
                         style={[styles.compactInputField, {color: themeColors.textPrimary}]}
+                        accessibilityLabel="Last name"
                         placeholder="Last name"
                         placeholderTextColor={themeColors.placeholder}
                         autoCapitalize="words"
@@ -227,7 +256,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         backgroundColor: themeColors.inputBackground,
                         borderColor: getFieldBorderColor('username', Boolean(errors.username)),
                       },
-                    ]}>
+                    ]}
+                  >
                     <Feather
                       name="user"
                       size={18}
@@ -242,6 +272,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                     />
                     <TextInput
                       style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      accessibilityLabel="Username"
                       placeholder="Choose a username"
                       placeholderTextColor={themeColors.placeholder}
                       autoCapitalize="none"
@@ -285,7 +316,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         backgroundColor: themeColors.inputBackground,
                         borderColor: getFieldBorderColor('email', Boolean(errors.email)),
                       },
-                    ]}>
+                    ]}
+                  >
                     <Feather
                       name="mail"
                       size={18}
@@ -300,6 +332,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                     />
                     <TextInput
                       style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      accessibilityLabel="Email"
                       placeholder="Enter your email"
                       placeholderTextColor={themeColors.placeholder}
                       autoCapitalize="none"
@@ -344,7 +377,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         backgroundColor: themeColors.inputBackground,
                         borderColor: getFieldBorderColor('password', Boolean(errors.password)),
                       },
-                    ]}>
+                    ]}
+                  >
                     <Feather
                       name="lock"
                       size={18}
@@ -359,6 +393,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                     />
                     <TextInput
                       style={[styles.inputField, {color: themeColors.textPrimary}]}
+                      accessibilityLabel="Password"
                       placeholder="Create a password (min 6 chars)"
                       placeholderTextColor={themeColors.placeholder}
                       secureTextEntry={!showPassword}
@@ -379,7 +414,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                       onPress={() => setShowPassword(!showPassword)}
                       accessibilityRole="button"
                       accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-                      hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+                      hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+                    >
                       <Feather
                         name={showPassword ? 'eye-off' : 'eye'}
                         size={20}
@@ -400,7 +436,15 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
             </View>
 
             {error && (
-              <View style={[styles.apiErrorBanner, {backgroundColor: `${themeColors.error}15`, borderColor: `${themeColors.error}40`}]}>
+              <View
+                style={[
+                  styles.apiErrorBanner,
+                  {
+                    backgroundColor: `${themeColors.error}15`,
+                    borderColor: `${themeColors.error}40`,
+                  },
+                ]}
+              >
                 <Feather name="alert-triangle" size={16} color={themeColors.error} />
                 <Text style={[styles.apiErrorText, {color: themeColors.error}]}>{error}</Text>
               </View>
@@ -415,7 +459,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               onPress={() => handleSubmit(onSubmit)()}
               disabled={isSubmitting}
               activeOpacity={0.8}
-              accessibilityRole="button">
+              accessibilityRole="button"
+              accessibilityLabel={isSubmitting ? 'Creating account' : 'Create account'}
+            >
               <Text style={[styles.submitButtonText, {color: themeColors.onPrimary}]}>
                 {isSubmitting ? 'Creating account...' : 'Create Account'}
               </Text>
@@ -424,7 +470,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
             <TouchableOpacity
               style={styles.loginLink}
               onPress={() => navigation.navigate('Login')}
-              accessibilityRole="button">
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+            >
               <Text style={[styles.loginText, {color: themeColors.textSecondary}]}>
                 Already have an account?{' '}
                 <Text style={[styles.loginLinkText, {color: themeColors.primary}]}>Sign In</Text>
@@ -443,32 +491,42 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: spacing.lg,
+    padding: spacing.md,
     justifyContent: 'center',
   },
   header: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   brandHeader: {
+    marginBottom: spacing.md,
+  },
+  heroBanner: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
+    marginRight: MIN_TOUCH_TARGET + spacing.sm,
+  },
+  brandCopy: {
+    flex: 1,
   },
   brandIconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.sm,
+    marginRight: spacing.md,
   },
   brandTitle: {
-    ...typography.title,
+    ...typography.heading,
     fontWeight: '700',
     marginBottom: spacing.xs,
   },
   brandTagline: {
     ...typography.caption,
-    textAlign: 'center',
+    flexShrink: 1,
   },
   themeToggle: {
     position: 'absolute',
@@ -491,10 +549,9 @@ const styles = StyleSheet.create({
   formCard: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    padding: spacing.lg,
+    padding: spacing.md,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
         shadowOffset: {width: 0, height: 2},
         shadowOpacity: 0.08,
         shadowRadius: 8,

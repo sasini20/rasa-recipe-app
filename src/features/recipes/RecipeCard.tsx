@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {Image, Platform, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {Image, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
 import type {Recipe} from './types';
 import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
@@ -22,18 +22,22 @@ export function RecipeCard({
   const {colors: themeColors} = useTheme();
 
   return (
-    <TouchableOpacity
-      style={[
+    <Pressable
+      style={({pressed}) => [
         styles.card,
         {
-          backgroundColor: themeColors.surface,
+          backgroundColor: themeColors.surfaceElevated,
           borderColor: themeColors.border,
+          shadowColor: themeColors.textPrimary,
+          opacity: pressed ? 0.92 : 1,
+          transform: [{scale: pressed ? 0.985 : 1}],
         },
       ]}
       onPress={() => onPress(recipe.id)}
-      activeOpacity={0.8}
       accessibilityRole="button"
-      accessibilityLabel={`Open recipe ${recipe.name}`}>
+      accessibilityLabel={`Open recipe ${recipe.name}`}
+      accessibilityHint="Opens ingredients and cooking instructions"
+    >
       <View style={styles.imageWrapper}>
         <View
           style={[
@@ -42,7 +46,8 @@ export function RecipeCard({
               backgroundColor: themeColors.badgeNeutralBg,
               borderColor: themeColors.border,
             },
-          ]}>
+          ]}
+        >
           {imageError ? (
             <View style={styles.imagePlaceholder}>
               <Feather name="image" size={36} color={themeColors.textSecondary} />
@@ -74,16 +79,16 @@ export function RecipeCard({
                   ? `Remove ${recipe.name} from favourites`
                   : `Add ${recipe.name} to favourites`
               }
-              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}>
+              hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
+            >
               <View
                 style={[
                   styles.favouriteBadge,
                   {
-                    backgroundColor: isFavourite
-                      ? themeColors.favourite
-                      : themeColors.overlay,
+                    backgroundColor: isFavourite ? themeColors.favourite : themeColors.overlay,
                   },
-                ]}>
+                ]}
+              >
                 <Feather name="heart" size={18} color={themeColors.onPrimary} />
               </View>
             </TouchableOpacity>
@@ -107,7 +112,9 @@ export function RecipeCard({
               {recipe.difficulty}
             </Text>
           </View>
-          <View style={[styles.badge, styles.timeBadge, {backgroundColor: themeColors.badgeNeutralBg}]}>
+          <View
+            style={[styles.badge, styles.timeBadge, {backgroundColor: themeColors.badgeNeutralBg}]}
+          >
             <Feather name="clock" size={12} color={themeColors.textSecondary} />
             <Text style={[styles.badgeText, {color: themeColors.textSecondary}]} numberOfLines={1}>
               {totalTime} min
@@ -136,7 +143,7 @@ export function RecipeCard({
           </View>
         </View>
       </View>
-    </TouchableOpacity>
+    </Pressable>
   );
 }
 
@@ -148,7 +155,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
         shadowOffset: {width: 0, height: 3},
         shadowOpacity: 0.08,
         shadowRadius: 8,

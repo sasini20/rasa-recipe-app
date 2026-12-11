@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,9 +21,13 @@ import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../sha
 
 const PAGE_SIZE = 10;
 
+type RecipeFilter = 'All' | 'Sri Lankan' | 'Quick (< 30m)' | 'Top Rated';
+const RECIPE_FILTERS: RecipeFilter[] = ['All', 'Sri Lankan', 'Quick (< 30m)', 'Top Rated'];
+
 export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   const [skip, setSkip] = useState(0);
   const [allRecipes, setAllRecipes] = useState<Recipe[]>([]);
+  const [activeFilter, setActiveFilter] = useState<RecipeFilter>('All');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const pendingRefreshRef = useRef(false);
 
@@ -38,10 +43,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   const total = data?.total ?? 0;
 
-  const favouriteIds = useMemo(
-    () => new Set(favourites.map(item => item.id)),
-    [favourites],
-  );
+  const favouriteIds = useMemo(() => new Set(favourites.map(item => item.id)), [favourites]);
 
   const deduplicatedRecipes = useMemo(() => {
     const seen = new Set<number>();
@@ -54,6 +56,25 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
     }
     return result;
   }, [allRecipes]);
+
+  const visibleRecipes = useMemo(() => {
+    switch (activeFilter) {
+      case 'Sri Lankan':
+        return deduplicatedRecipes.filter(
+          recipe =>
+            recipe.cuisine.toLowerCase().includes('sri lankan') ||
+            recipe.tags.some(tag => tag.toLowerCase().includes('sri lankan')),
+        );
+      case 'Quick (< 30m)':
+        return deduplicatedRecipes.filter(
+          recipe => recipe.prepTimeMinutes + recipe.cookTimeMinutes < 30,
+        );
+      case 'Top Rated':
+        return deduplicatedRecipes.filter(recipe => recipe.rating >= 4.5);
+      default:
+        return deduplicatedRecipes;
+    }
+  }, [activeFilter, deduplicatedRecipes]);
 
   useEffect(() => {
     if (!data || data.skip !== skip) {
@@ -132,7 +153,8 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
             backgroundColor: themeColors.surface,
             borderColor: themeColors.border,
           },
-        ]}>
+        ]}
+      >
         <View style={styles.welcomeTopRow}>
           <View style={[styles.welcomePill, {backgroundColor: themeColors.badgeBg}]}>
             <Feather name="compass" size={13} color={themeColors.primary} />
@@ -142,7 +164,7 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
           </View>
           {total > 0 && (
             <Text style={[styles.countText, {color: themeColors.textSecondary}]}>
-              {deduplicatedRecipes.length} / {total}
+              {visibleRecipes.length} shown · {deduplicatedRecipes.length} loaded
             </Text>
           )}
         </View>
@@ -153,6 +175,44 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
           Tap a dish for full ingredients & steps, or tap the heart to save
         </Text>
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterList}
+        style={styles.filterScroll}
+      >
+        {RECIPE_FILTERS.map(filter => {
+          const selected = activeFilter === filter;
+          return (
+            <TouchableOpacity
+              key={filter}
+              style={[
+                styles.filterChip,
+                {
+                  backgroundColor: selected ? themeColors.primary : themeColors.surface,
+                  borderColor: selected ? themeColors.primary : themeColors.border,
+                },
+              ]}
+              onPress={() => setActiveFilter(filter)}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`Filter recipes: ${filter}`}
+              accessibilityState={{selected}}
+            >
+              <Text
+                style={[
+                  styles.filterChipText,
+                  {
+                    color: selected ? themeColors.onPrimary : themeColors.textSecondary,
+                  },
+                ]}
+              >
+                {filter}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 
@@ -167,7 +227,9 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
             style={[styles.footerRetryButton, {backgroundColor: themeColors.primary}]}
             onPress={() => refetch()}
             activeOpacity={0.8}
-            accessibilityRole="button">
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading more recipes"
+          >
             <Feather name="refresh-cw" size={14} color={themeColors.onPrimary} />
             <Text style={[styles.footerRetryText, {color: themeColors.onPrimary}]}>Retry</Text>
           </TouchableOpacity>
@@ -202,11 +264,9 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   if (isLoading && allRecipes.length === 0) {
     return (
-      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
-        <ActivityIndicator size="large" color={themeColors.primary} />
-        <Text style={[styles.loadingText, {color: themeColors.textSecondary}]}>
-          Loading delicious recipes...
-        </Text>
+      <View style={[styles.skeletonScreen, {backgroundColor: themeColors.background}]}>
+        <SkeletonRecipeCard />
+        <SkeletonRecipeCard />
       </View>
     );
   }
@@ -227,7 +287,9 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
           style={[styles.retryButton, {backgroundColor: themeColors.primary}]}
           onPress={() => refetch()}
           activeOpacity={0.8}
-          accessibilityRole="button">
+          accessibilityRole="button"
+          accessibilityLabel="Retry loading recipes"
+        >
           <Feather name="refresh-cw" size={16} color={themeColors.onPrimary} />
           <Text style={[styles.retryButtonText, {color: themeColors.onPrimary}]}>Retry</Text>
         </TouchableOpacity>
@@ -249,7 +311,9 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
           style={[styles.retryButton, {backgroundColor: themeColors.primary}]}
           onPress={handleRefresh}
           activeOpacity={0.8}
-          accessibilityRole="button">
+          accessibilityRole="button"
+          accessibilityLabel="Refresh recipes"
+        >
           <Feather name="refresh-cw" size={16} color={themeColors.onPrimary} />
           <Text style={[styles.retryButtonText, {color: themeColors.onPrimary}]}>Refresh</Text>
         </TouchableOpacity>
@@ -260,11 +324,18 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   return (
     <FlatList
       style={[styles.list, {backgroundColor: themeColors.background}]}
-      data={deduplicatedRecipes}
+      data={visibleRecipes}
       renderItem={renderRecipeCard}
       keyExtractor={item => item.id.toString()}
       ListHeaderComponent={renderListHeader}
       ListFooterComponent={renderListFooter}
+      ListEmptyComponent={
+        <View style={styles.filteredEmpty}>
+          <Text style={[styles.emptyMessage, {color: themeColors.textSecondary}]}>
+            No recipes match this filter yet. Try another category.
+          </Text>
+        </View>
+      }
       onEndReached={handleLoadMore}
       onEndReachedThreshold={0.4}
       refreshControl={
@@ -278,6 +349,46 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
       contentContainerStyle={styles.listContent}
       showsVerticalScrollIndicator={false}
     />
+  );
+}
+
+function SkeletonRecipeCard() {
+  const {colors: themeColors} = useTheme();
+  return (
+    <View
+      style={[
+        styles.skeletonCard,
+        {
+          backgroundColor: themeColors.surfaceElevated,
+          borderColor: themeColors.border,
+        },
+      ]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={[styles.skeletonImage, {backgroundColor: themeColors.badgeNeutralBg}]} />
+      <View style={styles.skeletonCopy}>
+        <View
+          style={[
+            styles.skeletonLine,
+            styles.skeletonTitle,
+            {backgroundColor: themeColors.badgeNeutralBg},
+          ]}
+        />
+        <View style={styles.skeletonPills}>
+          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeBg}]} />
+          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeNeutralBg}]} />
+          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeNeutralBg}]} />
+        </View>
+        <View
+          style={[
+            styles.skeletonLine,
+            styles.skeletonMeta,
+            {backgroundColor: themeColors.badgeNeutralBg},
+          ]}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -298,9 +409,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  loadingText: {
-    ...typography.body,
-    marginTop: spacing.md,
+  skeletonScreen: {
+    flex: 1,
+    padding: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
+  skeletonCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    overflow: 'hidden',
+    padding: spacing.sm,
+  },
+  skeletonImage: {
+    height: 184,
+    borderRadius: radius.md,
+  },
+  skeletonCopy: {
+    paddingHorizontal: spacing.xs,
+    paddingTop: spacing.md,
+    gap: spacing.sm,
+  },
+  skeletonLine: {
+    height: 12,
+    borderRadius: radius.sm,
+  },
+  skeletonTitle: {
+    width: '72%',
+    height: 18,
+  },
+  skeletonPills: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  skeletonPill: {
+    width: 76,
+    height: 24,
+    borderRadius: radius.sm,
+  },
+  skeletonMeta: {
+    width: '48%',
+    marginTop: spacing.xs,
+    marginBottom: spacing.xs,
+  },
+  filteredEmpty: {
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.md,
   },
   errorTitle: {
     ...typography.heading,
@@ -338,8 +492,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   listHeader: {
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   welcomeBanner: {
     borderRadius: radius.lg,
@@ -380,6 +534,27 @@ const styles = StyleSheet.create({
   greetingSub: {
     ...typography.caption,
     lineHeight: 18,
+  },
+  filterScroll: {
+    marginTop: spacing.md,
+    marginHorizontal: -spacing.md,
+  },
+  filterList: {
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  filterChip: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterChipText: {
+    ...typography.caption,
+    fontWeight: '700',
   },
   listContent: {
     paddingHorizontal: spacing.md,

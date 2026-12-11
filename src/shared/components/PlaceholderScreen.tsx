@@ -12,7 +12,9 @@ export function PlaceholderScreen({title, children}: Props) {
 
   return (
     <View style={[styles.container, {backgroundColor: themeColors.background}]}>
-      <Text style={[styles.title, {color: themeColors.textPrimary}]}>{title}</Text>
+      <Text accessibilityRole="header" style={[styles.title, {color: themeColors.textPrimary}]}>
+        {title}
+      </Text>
       {children}
     </View>
   );
