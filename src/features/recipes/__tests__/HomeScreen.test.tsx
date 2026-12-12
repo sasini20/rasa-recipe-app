@@ -95,6 +95,51 @@ describe('HomeScreen pagination', () => {
     act(() => renderer.unmount());
   });
 
+  it('renders the error state and retries the failed recipe request', () => {
+    const refetch = jest.fn().mockResolvedValue({error: {status: 'FETCH_ERROR'}});
+    queryMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: false,
+      isError: true,
+      refetch,
+    });
+
+    const {renderer} = renderHome();
+
+    expect(renderer.root.findByProps({children: 'Failed to load recipes'})).toBeTruthy();
+    expect(
+      renderer.root.findByProps({accessibilityLabel: 'Retry loading recipes'}),
+    ).toBeTruthy();
+
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Retry loading recipes'}).props.onPress();
+    });
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+    act(() => renderer.unmount());
+  });
+
+  it('renders the empty state when the recipe response contains no items', () => {
+    queryMock.mockReturnValue({
+      data: {recipes: [], total: 0, skip: 0, limit: 10},
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    const {renderer} = renderHome();
+
+    expect(renderer.root.findByProps({children: 'No recipes found'})).toBeTruthy();
+    expect(
+      renderer.root.findByProps({accessibilityLabel: 'Refresh recipes'}),
+    ).toBeTruthy();
+    expect(() => renderer.root.findByType(FlatList)).toThrow();
+
+    act(() => renderer.unmount());
+  });
+
   it('loads one page on repeated end-reached callbacks, deduplicates IDs, and shows the end state', () => {
     const {renderer} = renderHome();
 
