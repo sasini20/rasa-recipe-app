@@ -71,13 +71,13 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
 ## Core Features & Bonus Features
 
 - **Authentication & Persistent Session:**
-  - `LoginScreen` and `RegisterScreen` built with `react-hook-form`, `@hookform/resolvers/zod`, and `zod` schemas with inline validation errors, focus/error input borders, and password visibility toggle.
+  - `LoginScreen` and `RegisterScreen` use `react-hook-form`, `@hookform/resolvers/zod`, and `zod` schemas with inline validation errors, focus/error input borders, and password visibility toggles (`eye-off` while hidden, `eye` while visible). The Sign In button keeps its label and shows a disabled, theme-contrast spinner while submitting.
   - Auth access tokens stored strictly in OS-level secure storage via `react-native-keychain` (`src/features/auth/secureToken.ts`), restored automatically on startup (`restoreSession`), and wiped on logout (`clearToken`).
-  - Logout removes the Keychain token and clears the authenticated user from Redux. The signed-in user's name appears in the main header badge (`MainTabs`) and the `HomeScreen` welcome banner.
+  - Logout is available in `ProfileScreen`, where a theme-aware confirmation modal guards against accidental sign-outs. Confirming removes the Keychain token and clears the authenticated user from Redux. The shared `MainTabs` header shows the signed-in user's name and theme toggle, without a logout button.
 - **Typed Navigation Architecture:**
   - `RootNavigator` switches between `AuthNavigator` (`Welcome`, `Login`, `Register`) and `MainTabs` (`HomeTab`, `FavouritesTab`, `ProfileTab`), with `HomeStackNavigator` (`HomeList` -> `Details`) using strict TypeScript route params in `src/app/navigation/types.ts`.
 - **Infinite Scroll Recipe Feed (`HomeScreen`):**
-  - Paginated `useGetRecipesQuery({ limit: 10, skip })` with loading, error (+ Retry button), empty (+ Refresh button), inline pagination error retry, `"Loading more recipes..."` footer indicator, `"You've reached the end of the menu"` completion indicator, and `RefreshControl` pull-to-refresh.
+  - Paginated `useGetRecipesQuery({ limit: 10, skip })` with a centered initial loading spinner, error (+ Retry button), empty (+ Refresh button), inline pagination error retry, `"Loading more recipes..."` footer indicator, `"You've reached the end of the menu"` completion indicator, and `RefreshControl` pull-to-refresh.
   - Appends only the response for the active `skip`, removes duplicate recipe IDs, and preserves the visible list while a pull-to-refresh resets pagination.
   - Bonus local filters include **Sri Lankan**, **Quick (< 30m)**, and **Top Rated**, with an empty state when no recipes match the selected filter.
 - **Recipe Details (`DetailsScreen`):**
@@ -87,10 +87,10 @@ Use the following DummyJSON test account (or tap the **Demo Account (Tap to fill
   - Add/remove favourites from **both** `RecipeCard` (on Home and Favourites) and `DetailsScreen`.
   - Persists favourites across app restarts via `react-native-mmkv`, with an attractive empty state featuring an **Explore Recipes** action button.
 - **Profile & Account Security (`ProfileScreen`):**
-  - Shows account initials, full name, username, email when available, a member badge, saved-favourites count, and current theme.
+  - Shows account initials, full name, username, email when available, saved-favourites count, and current theme without a decorative member badge.
   - First and last names are validated with `react-hook-form` + `zod`, sent to DummyJSON's `PATCH /users/{id}`, and stored as a per-user MMKV override so the display updates immediately and survives app restarts.
   - The password form validates current/new/confirmation values, checks the active Keychain session and current credentials, then requests a demo API update. Password values stay in the local form/API request and are never stored in Redux or MMKV; the UI explains DummyJSON's non-persistent mutation behavior.
-  - Provides 48dp theme, favourites, and logout controls. Logout clears the Keychain token and authenticated Redux user.
+  - All profile and registration inputs use accumulated `onLayout` offsets to scroll the focused field into view above the keyboard. Provides 48dp theme, favourites, and logout controls; logout opens a theme-aware modal with Cancel and destructive confirmation actions.
 - **Light & Dark Mode + Mobile Accessibility:**
   - `themeSlice` + `themeStorage` (MMKV) + `useTheme()` hook across all screens, navigators, and shared components.
   - Feather icons and touch targets of at least `48dp x 48dp` (`MIN_TOUCH_TARGET = 48`).
@@ -154,6 +154,10 @@ src/
         └── useTheme.ts             # Dynamic Light/Dark theme hook
 ```
 
+## Architecture Overview
+
+`RootNavigator` restores the Keychain session and selects the authenticated (`MainTabs`) or unauthenticated (`AuthNavigator`) navigation flow. `MainTabs` owns the shared themed header and bottom tabs; `HomeStackNavigator` provides the Home-to-Details stack. Feature modules keep screens, domain state, API calls, persistence helpers, and focused tests together, while `src/app/` contains typed navigation and store wiring and `src/shared/` contains reusable theme and UI primitives.
+
 ---
 
 ## State Management & Persistence Architecture
@@ -170,7 +174,7 @@ src/
 
 ## Key Decisions
 
-1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, synchronously lock each requested page, append unseen IDs, and keep the current list visible until a refresh completes; this avoids stale-page races, repeated `onEndReached` increments, and duplicate cards.
+1. **RTK Query pagination and deduplication:** I use RTK Query for `limit`/`skip` requests and per-recipe detail caching instead of managing server data in a custom slice. In `HomeScreen`, I accept a page only when its `data.skip` matches the active `skip`, synchronously lock each requested page, append unseen IDs, and keep the current list visible until a refresh completes; this avoids stale-page races, repeated `onEndReached` increments, and duplicate cards. The feed stops at the API's `total` count and shows an explicit end-of-menu state.
 2. **Keychain versus MMKV:** I keep the auth token in `react-native-keychain` and out of Redux, MMKV, and AsyncStorage. Login and registration use custom thunks that dispatch only sanitized status/user actions, so passwords do not appear in Redux action metadata. I use MMKV only for non-sensitive favourites, theme preference, and profile display-name overrides.
 3. **Feature-based structure and pure reducers:** I group code by product area (`auth`, `recipes`, `favourites`, and `theme`) so each domain's screens, API/state logic, storage, and tests are easy to find. I keep application wiring and typed navigation in `src/app/`, and use Redux listener middleware for persistence writes outside reducers.
 4. **Semantic themes and editorial welcome:** I centralize colors, spacing, typography, radii, and the `MIN_TOUCH_TARGET = 48` requirement in `src/shared/theme/` and consume semantic color roles through `useTheme()`. I kept the `WelcomeScreen` borderless and editorial, and use one full-screen wash per theme so the dark background stays smooth without stacked overlay seams.
@@ -181,12 +185,13 @@ src/
 
 Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`react-native-mmkv`, `react-native-keychain`, `react-native-vector-icons/Feather`, `react-native-safe-area-context`) mocked in `jest.setup.js`:
 
-- **9 Test Suites Passed / 58 Tests Passed:**
+- **10 Test Suites Passed / 63 Tests Passed:**
   - `src/features/auth/__tests__/auth.test.ts` — Zod validation, transient/unauthorized session restoration, sanitized auth actions, profile overrides, and auth state
-  - `src/features/auth/__tests__/ProfileScreen.test.tsx` — profile display/edit/persistence and password validation/submission without Redux or MMKV password storage
+  - `src/features/auth/__tests__/LoginScreen.test.tsx` — disabled Sign In button and in-button spinner while submitting
+  - `src/features/auth/__tests__/ProfileScreen.test.tsx` — profile display/edit, logout confirmation/cancellation, and password validation/submission without Redux or MMKV password storage
   - `src/features/favourites/__tests__/favouritesSlice.test.ts` — pure `toggleFavourite`/`removeFavourite` reducers and listener-driven MMKV persistence
   - `src/features/theme/__tests__/themeSlice.test.ts` — pure theme reducers and listener-driven MMKV persistence
-  - `src/features/recipes/__tests__/HomeScreen.test.tsx` — pagination, duplicate-ID filtering, refresh preservation, end state, and rapid `onEndReached` calls
+  - `src/features/recipes/__tests__/HomeScreen.test.tsx` — initial loading spinner, pagination, duplicate-ID filtering, refresh preservation, end state, and rapid `onEndReached` calls
   - `src/features/recipes/__tests__/DetailsScreen.test.tsx` — fetch-by-ID and favourite toggle behavior
   - `src/features/recipes/__tests__/RecipeCard.test.tsx` — concise, theme-aware derived recipe summary
   - `src/features/recipes/__tests__/localizeRecipe.test.ts` — curated recipe overrides for IDs 1–10 and pass-through for IDs outside 1–10
@@ -198,16 +203,18 @@ Unit tests run via Jest (`npm test -- --watchAll=false`) with native modules (`r
 
 | Screen | Preview | Description |
 |--------|---------|-------------|
-| **Login** | ![Login](docs/screenshots/login.png) | Branded Ceylon Spice sign-in screen with Zod validation and demo credential helper |
-| **Home** | ![Home](docs/screenshots/home.png) | Personalized welcome banner and recipe cards with quick-favourite heart toggles |
-| **Details** | ![Details](docs/screenshots/details.png) | Hero image, quick-stats bar, ingredients, and numbered cooking steps |
-| **Favourites** | ![Favourites](docs/screenshots/favourites.png) | Offline-persisted favourites list with quick-remove and empty-state CTA |
-| **Profile** | `docs/screenshots/profile.png` (to be captured) | Account overview, profile editing, security flow and quick controls |
-| **Infinite Scroll** | ![Infinite Scroll](docs/screenshots/infinite-scroll.png) | Paginated feed loading-more footer and end-of-menu state |
-| **Dark Mode** | ![Dark Mode](docs/screenshots/dark-mode.png) | Full Dark Mode palette across feeds, forms, and recipe details |
-| **Welcome** | `docs/screenshots/welcome.png` (to be captured) | Borderless editorial welcome screen and theme toggle |
+| **Welcome** | ![Welcome](docs/screenshots/welcome.png) | Editorial Ceylon Spice welcome screen with cuisine highlights and sign-in/account actions |
+| **Login** | ![Login](docs/screenshots/login.png) | Branded sign-in form; the masked password shows the crossed-out eye (`eye-off`) state |
+| **Register** | ![Register](docs/screenshots/register.png) | Account creation form with inline field layout and hidden-password eye state |
+| **Home — Light** | ![Home — Light](docs/screenshots/home-light.png) | Shared header with user chip and theme toggle (no logout button), filters, and Sri Lankan recipe cards |
+| **Home — Dark** | ![Home — Dark](docs/screenshots/home-dark.png) | Dark theme feed with the same clean shared header and recipe-card controls |
+| **Details** | ![Details](docs/screenshots/recipe-details.png) | Sri Lankan Pol Roti recipe with quick stats, favourite action, and ingredients |
+| **Favourites** | ![Favourites](docs/screenshots/favourites.png) | Offline saved-recipe list with remove controls and the shared user/theme header |
+| **Profile** | ![Profile](docs/screenshots/profile.png) | Minimal profile summary without the member badge, plus personal details, account security, and quick controls |
+| **Profile — Logout confirmation** | ![Logout confirmation](docs/screenshots/profile-logout-modal.png) | Theme-aware confirmation modal with Cancel and destructive Log Out actions |
+| **Infinite Scroll** | ![Infinite Scroll](docs/screenshots/infinite-scroll.png) | Long paginated feed at the API end state, with the explicit “You've reached the end of the menu” indicator |
 
-The screenshots currently in the repository are development captures. Final screenshots for every listed screen will be captured and committed immediately before submission. The three-minute demo video is also pending capture and is not included in the repository yet.
+The three-minute demo video is not included in the repository.
 
 ---
 

@@ -21,7 +21,7 @@ The AI tool used was GitHub Copilot in VS Code. Its output was treated as a draf
 - **State Purity & Session Recovery:**
   AI assisted with moving theme/favourite MMKV writes into Redux listener middleware, classifying unauthorized versus transient session-restore failures, and adding a retry state that preserves the Keychain token during offline/server errors.
 - **UI Polish & Accessibility:**
-  AI helped iterate on form states, Feather icon use, touch-target sizing, loading/empty/error states, and the editorial `WelcomeScreen`. I reviewed and adjusted the resulting component styles and interactions against the current semantic theme tokens and `MIN_TOUCH_TARGET`.
+  AI helped iterate on form states, Feather icon use, touch-target sizing, loading/empty/error states, and the editorial `WelcomeScreen`. I reviewed and refined the results against semantic theme tokens and `MIN_TOUCH_TARGET`. Recent work includes measured `onLayout` keyboard scrolling, a theme-aware logout confirmation modal, corrected password visibility icons, an in-button Sign In spinner, and the Home initial-content spinner.
 
 ---
 
@@ -60,6 +60,11 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
 - **What AI generated:** An earlier welcome concept used a floating card/box around the brand content, included an `award` badge and an arrow in the primary action, and used several nested translucent rectangles to build the background wash.
 - **What was caught & refined:** I changed the welcome screen to a borderless editorial layout, removed the badge and arrow, and replaced the overlapping multi-band overlays with one full-screen wash per theme using `StyleSheet.absoluteFill`. That avoids visible rectangular seams in Dark Mode. I also added measured space above the headline block while keeping the wordmark/tagline above it and retaining semantic `useTheme()` colors and the `MIN_TOUCH_TARGET = 48` control sizing.
 
+### G. Input Scrolling, Logout Confirmation & Loading Feedback
+- **What needed correction:** An initial field-scroll implementation used `measureLayout` with refs that were not native components, producing a runtime warning and unreliable scrolling.
+- **What was refined:** Replaced native measurement with accumulated `onLayout` offsets for focused fields, added the theme-aware logout modal with Cancel/backdrop/Android-back dismissal, corrected the eye icon state, and kept the Sign In label beside its disabled loading spinner. Home now uses a centered themed spinner while the first recipe page loads.
+- **How it was checked:** Updated Jest screen tests for the Sign In and Home loading indicators and the Profile logout modal. Screen tests use `react-test-renderer` in this repository; no React Native Testing Library dependency is present.
+
 ---
 
 ## 3. Verification Workflow
@@ -67,4 +72,4 @@ Every AI suggestion was audited against TypeScript strict checking, ESLint (`@re
 I reviewed and verified all code submitted for this project and understand every line included in the submission. All AI-assisted and manual changes were verified locally using:
 1. `npx tsc --noEmit` — 0 TypeScript errors
 2. `npm run lint` — 0 ESLint errors or warnings
-3. `npm test -- --watchAll=false` — 9 test suites, 58 passing tests
+3. `npm test -- --watchAll=false` — 10 test suites, 63 passing tests
