@@ -110,22 +110,6 @@ export function DetailsScreen({route}: HomeStackScreenProps<'Details'>) {
             onError={() => setImageError(true)}
           />
         )}
-        <View
-          style={[
-            styles.heroBadge,
-            {
-              backgroundColor: themeColors.surfaceElevated,
-              borderColor: themeColors.border,
-            },
-          ]}
-        >
-          <View style={[styles.heroBadgeIcon, {backgroundColor: themeColors.badgeBg}]}>
-            <Feather name="award" size={16} color={themeColors.primary} />
-          </View>
-          <Text style={[styles.heroBadgeText, {color: themeColors.textPrimary}]}>
-            A recipe worth sharing
-          </Text>
-        </View>
       </View>
 
       <View style={styles.content}>
@@ -502,28 +486,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  heroBadge: {
-    position: 'absolute',
-    left: spacing.lg,
-    bottom: spacing.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    padding: spacing.sm,
-  },
-  heroBadgeIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroBadgeText: {
-    ...typography.caption,
-    fontWeight: '700',
   },
   content: {
     padding: spacing.md,

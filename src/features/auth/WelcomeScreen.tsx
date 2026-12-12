@@ -118,6 +118,8 @@ export function WelcomeScreen({navigation}: AuthStackScreenProps<'Welcome'>) {
             </View>
           </View>
 
+          <View style={styles.actionSpacer} />
+
           {/* Cohesive Tactile Button Pair Above Clay Pots */}
           <View style={styles.actions}>
             <TouchableOpacity
@@ -206,7 +208,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(24, 19, 17, 0.78)',
   },
   heroSection: {
-    marginTop: spacing.xs,
+    flex: 1,
+    marginTop: 20,
     alignItems: 'center',
     gap: 10,
   },
@@ -276,6 +279,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     opacity: 0.7,
+  },
+  actionSpacer: {
+    flexGrow: 1,
+    maxHeight: spacing.md,
   },
   actions: {
     width: '100%',

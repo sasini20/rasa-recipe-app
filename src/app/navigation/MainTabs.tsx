@@ -5,7 +5,7 @@ import {getFocusedRouteNameFromRoute} from '@react-navigation/native';
 import Feather from 'react-native-vector-icons/Feather';
 import {ProfileScreen} from '../../features/auth/ProfileScreen';
 import {FavouritesScreen} from '../../features/favourites/FavouritesScreen';
-import {logoutUser, selectUser} from '../../features/auth/authSlice';
+import {selectUser} from '../../features/auth/authSlice';
 import {toggleTheme} from '../../features/theme/themeSlice';
 import {radius, spacing, typography, MIN_TOUCH_TARGET, useTheme} from '../../shared/theme';
 import {useAppDispatch, useAppSelector} from '../../app/hooks';
@@ -49,10 +49,6 @@ function HeaderRight() {
   const user = useAppSelector(selectUser);
   const {mode, colors: themeColors} = useTheme();
 
-  const handleLogout = () => {
-    dispatch(logoutUser());
-  };
-
   const handleToggleTheme = () => {
     dispatch(toggleTheme());
   };
@@ -81,15 +77,6 @@ function HeaderRight() {
         hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
       >
         <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={20} color={themeColors.primary} />
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={[headerStyles.iconButton, {backgroundColor: themeColors.badgeNeutralBg}]}
-        onPress={handleLogout}
-        accessibilityRole="button"
-        accessibilityLabel="Sign out"
-        hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
-      >
-        <Feather name="log-out" size={20} color={themeColors.primary} />
       </TouchableOpacity>
     </View>
   );

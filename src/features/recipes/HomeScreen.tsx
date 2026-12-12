@@ -299,9 +299,15 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
 
   if (isLoading && allRecipes.length === 0) {
     return (
-      <View style={[styles.skeletonScreen, {backgroundColor: themeColors.background}]}>
-        <SkeletonRecipeCard />
-        <SkeletonRecipeCard />
+      <View style={[styles.centerContainer, {backgroundColor: themeColors.background}]}>
+        <ActivityIndicator
+          size="large"
+          color={themeColors.primary}
+          accessibilityLabel="Loading recipes"
+        />
+        <Text style={[styles.loadingMessage, {color: themeColors.textSecondary}]}>
+          Loading recipes...
+        </Text>
       </View>
     );
   }
@@ -387,46 +393,6 @@ export function HomeScreen({navigation}: HomeStackScreenProps<'HomeList'>) {
   );
 }
 
-function SkeletonRecipeCard() {
-  const {colors: themeColors} = useTheme();
-  return (
-    <View
-      style={[
-        styles.skeletonCard,
-        {
-          backgroundColor: themeColors.surfaceElevated,
-          borderColor: themeColors.border,
-        },
-      ]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={[styles.skeletonImage, {backgroundColor: themeColors.badgeNeutralBg}]} />
-      <View style={styles.skeletonCopy}>
-        <View
-          style={[
-            styles.skeletonLine,
-            styles.skeletonTitle,
-            {backgroundColor: themeColors.badgeNeutralBg},
-          ]}
-        />
-        <View style={styles.skeletonPills}>
-          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeBg}]} />
-          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeNeutralBg}]} />
-          <View style={[styles.skeletonPill, {backgroundColor: themeColors.badgeNeutralBg}]} />
-        </View>
-        <View
-          style={[
-            styles.skeletonLine,
-            styles.skeletonMeta,
-            {backgroundColor: themeColors.badgeNeutralBg},
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   list: {
     flex: 1,
@@ -444,48 +410,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  skeletonScreen: {
-    flex: 1,
-    padding: spacing.md,
-    paddingTop: spacing.lg,
-    gap: spacing.md,
-  },
-  skeletonCard: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    padding: spacing.sm,
-  },
-  skeletonImage: {
-    height: 184,
-    borderRadius: radius.md,
-  },
-  skeletonCopy: {
-    paddingHorizontal: spacing.xs,
-    paddingTop: spacing.md,
-    gap: spacing.sm,
-  },
-  skeletonLine: {
-    height: 12,
-    borderRadius: radius.sm,
-  },
-  skeletonTitle: {
-    width: '72%',
-    height: 18,
-  },
-  skeletonPills: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  skeletonPill: {
-    width: 76,
-    height: 24,
-    borderRadius: radius.sm,
-  },
-  skeletonMeta: {
-    width: '48%',
-    marginTop: spacing.xs,
-    marginBottom: spacing.xs,
+  loadingMessage: {
+    ...typography.body,
+    marginTop: spacing.sm,
   },
   filteredEmpty: {
     paddingVertical: spacing.xl,

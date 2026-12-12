@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -75,7 +76,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          {paddingBottom: insets.bottom + spacing.lg},
+          {paddingBottom: insets.bottom + spacing.lg + 80},
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -257,7 +258,7 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
                       hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
                     >
                       <Feather
-                        name={showPassword ? 'eye-off' : 'eye'}
+                        name={showPassword ? 'eye' : 'eye-off'}
                         size={20}
                         color={themeColors.textSecondary}
                       />
@@ -302,9 +303,14 @@ export function LoginScreen({navigation}: AuthStackScreenProps<'Login'>) {
               accessibilityRole="button"
               accessibilityLabel={isSubmitting ? 'Signing in' : 'Sign in'}
             >
-              <Text style={[styles.submitButtonText, {color: themeColors.onPrimary}]}>
-                {isSubmitting ? 'Signing in...' : 'Sign In'}
-              </Text>
+              <View style={styles.submitButtonContent}>
+                {isSubmitting && (
+                  <ActivityIndicator size="small" color={themeColors.onPrimary} />
+                )}
+                <Text style={[styles.submitButtonText, {color: themeColors.onPrimary}]}>
+                  Sign In
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -465,6 +471,12 @@ const styles = StyleSheet.create({
   submitButtonText: {
     ...typography.body,
     fontWeight: '700',
+  },
+  submitButtonContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
   },
   registerLink: {
     alignItems: 'center',

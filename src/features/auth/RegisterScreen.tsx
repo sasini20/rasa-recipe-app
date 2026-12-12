@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -29,6 +30,8 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
   const insets = useSafeAreaInsets();
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
+  const scrollViewRef = useRef<any>(null);
+  const layoutY = useRef<Record<string, number>>({});
 
   const {
     control,
@@ -72,15 +75,27 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
     return themeColors.border;
   };
 
+  const recordLayoutY = (key: string, event: LayoutChangeEvent) => {
+    layoutY.current[key] = event.nativeEvent.layout.y;
+  };
+
+  const handleFieldFocus = (layoutKeys: string[]) => {
+    setTimeout(() => {
+      const targetY = layoutKeys.reduce((total, key) => total + (layoutY.current[key] ?? 0), 0);
+      scrollViewRef.current?.scrollTo({y: Math.max(0, targetY - 80), animated: true});
+    }, 150);
+  };
+
   return (
     <KeyboardAvoidingView
       style={[styles.container, {backgroundColor: themeColors.background}]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={[
           styles.scrollContent,
-          {paddingBottom: insets.bottom + spacing.md},
+          {paddingBottom: insets.bottom + spacing.xl + 180},
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -109,10 +124,13 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               shadowColor: themeColors.textPrimary,
             },
           ]}
+          onLayout={event => recordLayoutY('formCard', event)}
         >
-          <View style={styles.form}>
-            <View style={styles.row}>
-              <View style={[styles.inputGroup, styles.halfWidth]}>
+          <View style={styles.form} onLayout={event => recordLayoutY('registrationForm', event)}>
+            <View style={styles.row} onLayout={event => recordLayoutY('nameRow', event)}>
+              <View
+                style={[styles.inputGroup, styles.halfWidth]}
+                onLayout={event => recordLayoutY('firstNameGroup', event)}>
                 <Text style={[styles.label, {color: themeColors.textSecondary}]}>First Name</Text>
                 <Controller
                   control={control}
@@ -128,6 +146,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                           borderColor: getFieldBorderColor('firstName', Boolean(errors.firstName)),
                         },
                       ]}
+                      onLayout={event => recordLayoutY('firstName', event)}
                     >
                       <TextInput
                         style={[styles.compactInputField, {color: themeColors.textPrimary}]}
@@ -136,7 +155,16 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         placeholderTextColor={themeColors.placeholder}
                         autoCapitalize="words"
                         value={value}
-                        onFocus={() => setFocusedField('firstName')}
+                        onFocus={() => {
+                          setFocusedField('firstName');
+                          handleFieldFocus([
+                            'formCard',
+                            'registrationForm',
+                            'nameRow',
+                            'firstNameGroup',
+                            'firstName',
+                          ]);
+                        }}
                         onChangeText={text => {
                           dispatch(clearError());
                           onChange(text);
@@ -159,7 +187,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                 )}
               </View>
 
-              <View style={[styles.inputGroup, styles.halfWidth]}>
+              <View
+                style={[styles.inputGroup, styles.halfWidth]}
+                onLayout={event => recordLayoutY('lastNameGroup', event)}>
                 <Text style={[styles.label, {color: themeColors.textSecondary}]}>Last Name</Text>
                 <Controller
                   control={control}
@@ -175,6 +205,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                           borderColor: getFieldBorderColor('lastName', Boolean(errors.lastName)),
                         },
                       ]}
+                      onLayout={event => recordLayoutY('lastName', event)}
                     >
                       <TextInput
                         style={[styles.compactInputField, {color: themeColors.textPrimary}]}
@@ -183,7 +214,16 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         placeholderTextColor={themeColors.placeholder}
                         autoCapitalize="words"
                         value={value}
-                        onFocus={() => setFocusedField('lastName')}
+                        onFocus={() => {
+                          setFocusedField('lastName');
+                          handleFieldFocus([
+                            'formCard',
+                            'registrationForm',
+                            'nameRow',
+                            'lastNameGroup',
+                            'lastName',
+                          ]);
+                        }}
                         onChangeText={text => {
                           dispatch(clearError());
                           onChange(text);
@@ -207,7 +247,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               </View>
             </View>
 
-            <View style={styles.inputGroup}>
+            <View
+              style={styles.inputGroup}
+              onLayout={event => recordLayoutY('usernameGroup', event)}>
               <Text style={[styles.label, {color: themeColors.textSecondary}]}>Username</Text>
               <Controller
                 control={control}
@@ -223,6 +265,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         borderColor: getFieldBorderColor('username', Boolean(errors.username)),
                       },
                     ]}
+                    onLayout={event => recordLayoutY('username', event)}
                   >
                     <Feather
                       name="user"
@@ -244,7 +287,15 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                       autoCapitalize="none"
                       autoCorrect={false}
                       value={value}
-                      onFocus={() => setFocusedField('username')}
+                      onFocus={() => {
+                        setFocusedField('username');
+                        handleFieldFocus([
+                          'formCard',
+                          'registrationForm',
+                          'usernameGroup',
+                          'username',
+                        ]);
+                      }}
                       onChangeText={text => {
                         dispatch(clearError());
                         onChange(text);
@@ -267,7 +318,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               )}
             </View>
 
-            <View style={styles.inputGroup}>
+            <View
+              style={styles.inputGroup}
+              onLayout={event => recordLayoutY('emailGroup', event)}>
               <Text style={[styles.label, {color: themeColors.textSecondary}]}>Email</Text>
               <Controller
                 control={control}
@@ -283,6 +336,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         borderColor: getFieldBorderColor('email', Boolean(errors.email)),
                       },
                     ]}
+                    onLayout={event => recordLayoutY('email', event)}
                   >
                     <Feather
                       name="mail"
@@ -305,7 +359,10 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                       autoCorrect={false}
                       keyboardType="email-address"
                       value={value}
-                      onFocus={() => setFocusedField('email')}
+                      onFocus={() => {
+                        setFocusedField('email');
+                        handleFieldFocus(['formCard', 'registrationForm', 'emailGroup', 'email']);
+                      }}
                       onChangeText={text => {
                         dispatch(clearError());
                         onChange(text);
@@ -328,7 +385,9 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
               )}
             </View>
 
-            <View style={styles.inputGroup}>
+            <View
+              style={styles.inputGroup}
+              onLayout={event => recordLayoutY('passwordGroup', event)}>
               <Text style={[styles.label, {color: themeColors.textSecondary}]}>Password</Text>
               <Controller
                 control={control}
@@ -344,6 +403,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                         borderColor: getFieldBorderColor('password', Boolean(errors.password)),
                       },
                     ]}
+                    onLayout={event => recordLayoutY('password', event)}
                   >
                     <Feather
                       name="lock"
@@ -365,7 +425,15 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       value={value}
-                      onFocus={() => setFocusedField('password')}
+                      onFocus={() => {
+                        setFocusedField('password');
+                        handleFieldFocus([
+                          'formCard',
+                          'registrationForm',
+                          'passwordGroup',
+                          'password',
+                        ]);
+                      }}
                       onChangeText={text => {
                         dispatch(clearError());
                         onChange(text);
@@ -383,7 +451,7 @@ export function RegisterScreen({navigation}: AuthStackScreenProps<'Register'>) {
                       hitSlop={{top: 4, bottom: 4, left: 4, right: 4}}
                     >
                       <Feather
-                        name={showPassword ? 'eye-off' : 'eye'}
+                        name={showPassword ? 'eye' : 'eye-off'}
                         size={20}
                         color={themeColors.textSecondary}
                       />

@@ -1,13 +1,16 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import {Controller, useForm} from 'react-hook-form';
 import {zodResolver} from '@hookform/resolvers/zod';
@@ -36,15 +39,19 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
   const {mode, colors: themeColors} = useTheme();
   const [isEditing, setIsEditing] = useState(false);
   const [isPasswordFormVisible, setIsPasswordFormVisible] = useState(false);
+  const [isPasswordSuccess, setIsPasswordSuccess] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isLogoutConfirmationVisible, setIsLogoutConfirmationVisible] = useState(false);
   const [profileNotice, setProfileNotice] = useState<Notice | null>(null);
   const [passwordNotice, setPasswordNotice] = useState<Notice | null>(null);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const scrollViewRef = useRef<any>(null);
+  const layoutY = useRef<Record<string, number>>({});
 
   const profileForm = useForm<EditProfileFormData>({
     resolver: zodResolver(editProfileSchema),
@@ -134,9 +141,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
       await authApi.verifyCredentials(user.username, values.currentPassword);
       await authApi.updatePassword(user.id, values.newPassword, token);
       setPasswordNotice({
-        tone: 'info',
-        text: 'DummyJSON accepted the demo password update, but may not persist it. Your current session stays active; a later sign-in may still require your existing demo password.',
+        tone: 'success',
+        text: 'Password updated successfully!',
       });
+      setIsPasswordSuccess(true);
       resetPasswordForm();
       setShowCurrentPassword(false);
       setShowNewPassword(false);
@@ -163,10 +171,43 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
     }
   };
 
+  const closeLogoutConfirmation = () => {
+    setIsLogoutConfirmationVisible(false);
+  };
+
+  const confirmLogout = () => {
+    closeLogoutConfirmation();
+    onLogout();
+  };
+
+  const closePasswordForm = () => {
+    resetPasswordForm();
+    setPasswordNotice(null);
+    setIsPasswordSuccess(false);
+    setShowCurrentPassword(false);
+    setShowNewPassword(false);
+    setShowConfirmPassword(false);
+    setIsPasswordFormVisible(false);
+  };
+
   const cancelProfileEdit = () => {
     resetProfileForm({firstName: user.firstName, lastName: user.lastName});
     setProfileNotice(null);
     setIsEditing(false);
+  };
+
+  const recordLayoutY = (key: string, event: LayoutChangeEvent) => {
+    layoutY.current[key] = event.nativeEvent.layout.y;
+  };
+
+  const handleFieldFocus = (cardKey: string, formKey: string, fieldKey: string) => {
+    setTimeout(() => {
+      const targetY =
+        (layoutY.current[cardKey] ?? 0) +
+        (layoutY.current[formKey] ?? 0) +
+        (layoutY.current[fieldKey] ?? 0);
+      scrollViewRef.current?.scrollTo({y: Math.max(0, targetY - 80), animated: true});
+    }, 150);
   };
 
   return (
@@ -174,6 +215,7 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
       style={[styles.container, {backgroundColor: themeColors.background}]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
@@ -197,13 +239,6 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
             </View>
           </View>
 
-          <View style={[styles.accountBadge, {backgroundColor: themeColors.badgeBg}]}>
-            <Feather name="shield" size={14} color={themeColors.primary} />
-            <Text style={[styles.accountBadgeText, {color: themeColors.primary}]}>
-              Recipe member
-            </Text>
-          </View>
-
           <View style={styles.summaryRow}>
             <SummaryItem
               icon="heart"
@@ -224,7 +259,8 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
           style={[
             styles.card,
             {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-          ]}>
+          ]}
+          onLayout={event => recordLayoutY('personalDetailsCard', event)}>
           <View style={styles.sectionHeader}>
             <View style={styles.sectionTitleBlock}>
               <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>
@@ -249,7 +285,9 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
           </View>
 
           {isEditing ? (
-            <View style={styles.form}>
+            <View
+              style={styles.form}
+              onLayout={event => recordLayoutY('editProfileForm', event)}>
               <Controller
                 control={profileControl}
                 name="firstName"
@@ -262,6 +300,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                       onChange(nextValue);
                     }}
                     onBlur={onBlur}
+                    onFocus={() =>
+                      handleFieldFocus('personalDetailsCard', 'editProfileForm', 'firstName')
+                    }
+                    onLayout={event => recordLayoutY('firstName', event)}
                     error={profileErrors.firstName?.message}
                     autoCapitalize="words"
                   />
@@ -279,6 +321,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                       onChange(nextValue);
                     }}
                     onBlur={onBlur}
+                    onFocus={() =>
+                      handleFieldFocus('personalDetailsCard', 'editProfileForm', 'lastName')
+                    }
+                    onLayout={event => recordLayoutY('lastName', event)}
                     error={profileErrors.lastName?.message}
                     autoCapitalize="words"
                   />
@@ -312,7 +358,8 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
           style={[
             styles.card,
             {backgroundColor: themeColors.surface, borderColor: themeColors.border},
-          ]}>
+          ]}
+          onLayout={event => recordLayoutY('accountSecurityCard', event)}>
           <View style={styles.sectionTitleBlock}>
             <Text style={[styles.sectionTitle, {color: themeColors.textPrimary}]}>
               Account security
@@ -327,6 +374,7 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
               icon="lock"
               onPress={() => {
                 setPasswordNotice(null);
+                setIsPasswordSuccess(false);
                 setShowCurrentPassword(false);
                 setShowNewPassword(false);
                 setShowConfirmPassword(false);
@@ -335,8 +383,26 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
               themeColors={themeColors}
               secondary
             />
-          ) : (
+          ) : isPasswordSuccess ? (
             <View style={styles.form}>
+              <View style={styles.successContainer}>
+                <Feather name="check-circle" size={48} color={themeColors.success} />
+                <Text style={[styles.successTitle, {color: themeColors.textPrimary}]}>
+                  Password Updated
+                </Text>
+                {passwordNotice && <NoticeMessage notice={passwordNotice} />}
+              </View>
+              <ActionButton
+                label="Done"
+                icon="check"
+                onPress={closePasswordForm}
+                themeColors={themeColors}
+              />
+            </View>
+          ) : (
+            <View
+              style={styles.form}
+              onLayout={event => recordLayoutY('passwordForm', event)}>
               <Controller
                 control={passwordControl}
                 name="currentPassword"
@@ -349,6 +415,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                       onChange(nextValue);
                     }}
                     onBlur={onBlur}
+                    onFocus={() =>
+                      handleFieldFocus('accountSecurityCard', 'passwordForm', 'currentPassword')
+                    }
+                    onLayout={event => recordLayoutY('currentPassword', event)}
                     error={passwordErrors.currentPassword?.message}
                     secureTextEntry={!showCurrentPassword}
                     onToggleSecure={() => setShowCurrentPassword(current => !current)}
@@ -367,6 +437,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                       onChange(nextValue);
                     }}
                     onBlur={onBlur}
+                    onFocus={() =>
+                      handleFieldFocus('accountSecurityCard', 'passwordForm', 'newPassword')
+                    }
+                    onLayout={event => recordLayoutY('newPassword', event)}
                     error={passwordErrors.newPassword?.message}
                     secureTextEntry={!showNewPassword}
                     onToggleSecure={() => setShowNewPassword(current => !current)}
@@ -385,6 +459,10 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                       onChange(nextValue);
                     }}
                     onBlur={onBlur}
+                    onFocus={() =>
+                      handleFieldFocus('accountSecurityCard', 'passwordForm', 'confirmNewPassword')
+                    }
+                    onLayout={event => recordLayoutY('confirmNewPassword', event)}
                     error={passwordErrors.confirmNewPassword?.message}
                     secureTextEntry={!showConfirmPassword}
                     onToggleSecure={() => setShowConfirmPassword(current => !current)}
@@ -396,14 +474,7 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
                 <ActionButton
                   label="Cancel"
                   icon="x"
-                  onPress={() => {
-                    resetPasswordForm();
-                    setPasswordNotice(null);
-                    setShowCurrentPassword(false);
-                    setShowNewPassword(false);
-                    setShowConfirmPassword(false);
-                    setIsPasswordFormVisible(false);
-                  }}
+                  onPress={closePasswordForm}
                   themeColors={themeColors}
                   secondary
                   disabled={isChangingPassword}
@@ -445,7 +516,7 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
           <ActionButton
             label={isLoggingOut ? 'Signing Out...' : 'Log Out'}
             icon="log-out"
-            onPress={onLogout}
+            onPress={() => setIsLogoutConfirmationVisible(true)}
             themeColors={themeColors}
             secondary
             disabled={isLoggingOut}
@@ -453,6 +524,58 @@ export function ProfileScreen({navigation}: ProfileScreenProps) {
           {logoutError && <NoticeMessage notice={{tone: 'error', text: logoutError}} />}
         </View>
       </ScrollView>
+      <Modal
+        visible={isLogoutConfirmationVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeLogoutConfirmation}
+        statusBarTranslucent>
+        <Pressable
+          style={[styles.modalBackdrop, {backgroundColor: themeColors.overlay}]}
+          onPress={closeLogoutConfirmation}>
+          <Pressable
+            style={[
+              styles.confirmationCard,
+              {backgroundColor: themeColors.surfaceElevated, borderColor: themeColors.border},
+            ]}
+            onPress={event => event.stopPropagation()}
+            accessibilityViewIsModal>
+            <Text style={[styles.confirmationTitle, {color: themeColors.textPrimary}]}>
+              Log Out
+            </Text>
+            <Text style={[styles.confirmationMessage, {color: themeColors.textSecondary}]}>
+              Are you sure you want to log out of your account?
+            </Text>
+            <View style={styles.confirmationActions}>
+              <TouchableOpacity
+                style={[
+                  styles.confirmationButton,
+                  styles.cancelConfirmationButton,
+                  {backgroundColor: themeColors.surface, borderColor: themeColors.border},
+                ]}
+                onPress={closeLogoutConfirmation}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel">
+                <Text style={[styles.confirmationButtonText, {color: themeColors.textPrimary}]}>
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.confirmationButton,
+                  {backgroundColor: themeColors.error, borderColor: themeColors.error},
+                ]}
+                onPress={confirmLogout}
+                accessibilityRole="button"
+                accessibilityLabel="Confirm Log Out">
+                <Text style={[styles.confirmationButtonText, {color: themeColors.background}]}>
+                  Log Out
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -482,6 +605,8 @@ function ProfileTextField({
   value,
   onChangeText,
   onBlur,
+  onFocus,
+  onLayout,
   error,
   autoCapitalize = 'none',
   secureTextEntry,
@@ -491,6 +616,8 @@ function ProfileTextField({
   value: string;
   onChangeText: (value: string) => void;
   onBlur: () => void;
+  onFocus?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
   error?: string;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   secureTextEntry?: boolean;
@@ -498,7 +625,7 @@ function ProfileTextField({
 }) {
   const {colors: themeColors} = useTheme();
   return (
-    <View style={styles.field}>
+    <View style={styles.field} onLayout={onLayout}>
       <Text style={[styles.fieldLabel, {color: themeColors.textPrimary}]}>{label}</Text>
       <View
         style={[
@@ -513,6 +640,7 @@ function ProfileTextField({
           value={value}
           onChangeText={onChangeText}
           onBlur={onBlur}
+          onFocus={onFocus}
           placeholder={label}
           placeholderTextColor={themeColors.placeholder}
           autoCapitalize={autoCapitalize}
@@ -527,7 +655,7 @@ function ProfileTextField({
             accessibilityRole="button"
             accessibilityLabel={secureTextEntry ? `Show ${label.toLowerCase()}` : `Hide ${label.toLowerCase()}`}>
             <Feather
-              name={secureTextEntry ? 'eye' : 'eye-off'}
+              name={secureTextEntry ? 'eye-off' : 'eye'}
               size={18}
               color={themeColors.textSecondary}
             />
@@ -605,7 +733,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.xl + 180,
     gap: spacing.md,
   },
   emptyContainer: {
@@ -649,19 +777,6 @@ const styles = StyleSheet.create({
   },
   email: {
     ...typography.caption,
-  },
-  accountBadge: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  accountBadgeText: {
-    ...typography.caption,
-    fontWeight: '700',
   },
   summaryRow: {
     flexDirection: 'row',
@@ -751,6 +866,51 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     textAlign: 'center',
   },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.lg,
+  },
+  confirmationCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  confirmationTitle: {
+    ...typography.heading,
+    fontSize: 22,
+    fontWeight: '700',
+  },
+  confirmationMessage: {
+    ...typography.body,
+    lineHeight: 22,
+  },
+  confirmationActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  confirmationButton: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  cancelConfirmationButton: {
+    borderWidth: 1,
+  },
+  confirmationButtonText: {
+    ...typography.caption,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
   disabledButton: {
     opacity: 0.6,
   },
@@ -761,5 +921,16 @@ const styles = StyleSheet.create({
   noticeText: {
     ...typography.caption,
     lineHeight: 18,
+  },
+  successContainer: {
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
+  },
+  successTitle: {
+    ...typography.heading,
+    fontSize: 20,
+    fontWeight: '700',
+    textAlign: 'center',
   },
 });

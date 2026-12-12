@@ -1,5 +1,5 @@
 import React from 'react';
-import {FlatList, RefreshControl} from 'react-native';
+import {ActivityIndicator, FlatList, RefreshControl} from 'react-native';
 import {Provider} from 'react-redux';
 import TestRenderer, {act} from 'react-test-renderer';
 import {createAppStore} from '../../../app/store';
@@ -72,6 +72,27 @@ describe('HomeScreen pagination', () => {
       isError: false,
       refetch: jest.fn().mockResolvedValue({data: skip === 0 ? firstPage : secondPage}),
     }));
+  });
+
+  it('shows a themed loading spinner while the initial recipe content loads', () => {
+    queryMock.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isFetching: true,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    const {renderer} = renderHome();
+
+    expect(renderer.root.findByType(ActivityIndicator).props).toMatchObject({
+      size: 'large',
+      accessibilityLabel: 'Loading recipes',
+    });
+    expect(renderer.root.findByProps({children: 'Loading recipes...'})).toBeTruthy();
+    expect(() => renderer.root.findByType(FlatList)).toThrow();
+
+    act(() => renderer.unmount());
   });
 
   it('loads one page on repeated end-reached callbacks, deduplicates IDs, and shows the end state', () => {

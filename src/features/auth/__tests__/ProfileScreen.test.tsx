@@ -1,4 +1,5 @@
 import React from 'react';
+import {Modal} from 'react-native';
 import {Provider} from 'react-redux';
 import TestRenderer, {act} from 'react-test-renderer';
 import {createAppStore} from '../../../app/store';
@@ -21,6 +22,7 @@ jest.mock('../profileStorage', () => ({
 jest.mock('../secureToken', () => ({
   ...jest.requireActual('../secureToken'),
   getToken: jest.fn(),
+  clearToken: jest.fn(),
 }));
 
 const user = {
@@ -83,6 +85,11 @@ describe('ProfileScreen', () => {
     (authApi.verifyCredentials as jest.Mock).mockResolvedValue(undefined);
     (profileStorage.saveProfileOverride as jest.Mock).mockImplementation(() => undefined);
     (secureToken.getToken as jest.Mock).mockResolvedValue('secure-session-token');
+    (secureToken.clearToken as jest.Mock).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('displays account details and persists edited names', async () => {
@@ -91,8 +98,9 @@ describe('ProfileScreen', () => {
     expect(initialText).toContain('Test Chef');
     expect(initialText.join('')).toContain('@testchef');
     expect(initialText).toEqual(
-      expect.arrayContaining(['chef@example.com', 'Recipe member', '0', 'Dark mode']),
+      expect.arrayContaining(['chef@example.com', '0', 'Dark mode']),
     );
+    expect(initialText.join(' ')).not.toContain('Recipe member');
     expect(renderer.root.findByProps({accessibilityLabel: 'Switch to Light Mode'})).toBeTruthy();
     expect(renderer.root.findByProps({accessibilityLabel: 'Open Favourites'})).toBeTruthy();
     expect(renderer.root.findByProps({accessibilityLabel: 'Log Out'})).toBeTruthy();
@@ -123,6 +131,53 @@ describe('ProfileScreen', () => {
       lastName: 'Lovelace',
     });
     expect(getText(renderer)).toContain('Ada Lovelace');
+    act(() => renderer.unmount());
+  });
+
+  it('opens and cancels the logout dialog without clearing credentials', () => {
+    const {renderer, store} = renderProfile();
+
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Log Out'}).props.onPress();
+    });
+
+    expect(renderer.root.findByType(Modal).props).toMatchObject({
+      visible: true,
+      transparent: true,
+      animationType: 'fade',
+      onRequestClose: expect.any(Function),
+    });
+    expect(getText(renderer)).toContain('Log Out');
+    expect(getText(renderer)).toContain('Are you sure you want to log out of your account?');
+    expect(renderer.root.findByProps({accessibilityLabel: 'Confirm Log Out'})).toBeTruthy();
+    expect(secureToken.clearToken).not.toHaveBeenCalled();
+    expect(store.getState().auth.user).toEqual(user);
+
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Cancel'}).props.onPress();
+    });
+
+    expect(renderer.root.findByType(Modal).props.visible).toBe(false);
+    expect(secureToken.clearToken).not.toHaveBeenCalled();
+    expect(store.getState().auth.user).toEqual(user);
+    act(() => renderer.unmount());
+  });
+
+  it('clears credentials after confirming logout', async () => {
+    const {renderer, store} = renderProfile();
+
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Log Out'}).props.onPress();
+    });
+
+    const confirmButton = renderer.root.findByProps({accessibilityLabel: 'Confirm Log Out'});
+    await act(async () => {
+      confirmButton.props.onPress();
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    });
+
+    expect(secureToken.clearToken).toHaveBeenCalledTimes(1);
+    expect(store.getState().auth.user).toBeNull();
     act(() => renderer.unmount());
   });
 
@@ -169,7 +224,46 @@ describe('ProfileScreen', () => {
     expect(JSON.stringify(store.getState())).not.toContain('current-password');
     expect(JSON.stringify(store.getState())).not.toContain('new-password-123');
     expect(profileStorage.saveProfileOverride).not.toHaveBeenCalled();
-    expect(getText(renderer).join(' ')).toContain('DummyJSON accepted the demo password update');
+    expect(getText(renderer).join(' ')).toContain('Password updated successfully!');
+    act(() => renderer.unmount());
+  });
+
+  it('shows confirmation state with Done button after successful password update', async () => {
+    const {renderer} = renderProfile();
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Change Password'}).props.onPress();
+    });
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Current password'}).props.onChangeText(
+        'current-password',
+      );
+      renderer.root.findByProps({accessibilityLabel: 'New password'}).props.onChangeText(
+        'new-password-123',
+      );
+      renderer.root.findByProps({accessibilityLabel: 'Confirm new password'}).props.onChangeText(
+        'new-password-123',
+      );
+    });
+    await act(async () => {
+      await renderer.root.findByProps({accessibilityLabel: 'Update Password'}).props.onPress();
+    });
+
+    // After successful update, should show confirmation state with Done button
+    expect(getText(renderer)).toContain('Password Updated');
+    expect(getText(renderer)).toContain('Password updated successfully!');
+    expect(renderer.root.findByProps({accessibilityLabel: 'Done'})).toBeTruthy();
+
+    // Update button should not be visible in confirmation state
+    expect(() => renderer.root.findByProps({accessibilityLabel: 'Update Password'})).toThrow();
+
+    // Tapping Done should reset the form and close the password form
+    act(() => {
+      renderer.root.findByProps({accessibilityLabel: 'Done'}).props.onPress();
+    });
+
+    // Should return to initial state with Change Password button
+    expect(renderer.root.findByProps({accessibilityLabel: 'Change Password'})).toBeTruthy();
+    expect(() => renderer.root.findByProps({accessibilityLabel: 'Done'})).toThrow();
     act(() => renderer.unmount());
   });
 });
